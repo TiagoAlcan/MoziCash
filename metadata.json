@@ -1,0 +1,6 @@
+{
+  "name": "MoziCash",
+  "description": "Aplicativo inteligente de gestão financeira pessoal e controle de gastos com assistente por voz e chat, limites orçamentários, gráficos e exportação.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
