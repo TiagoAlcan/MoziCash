@@ -310,7 +310,7 @@ export default function App() {
   // ---------------------------------------------------------------- Render
   if (!authReady) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#090a0f]">
+      <div className="min-h-screen flex items-center justify-center bg-app">
         <Loader2 className="w-6 h-6 text-cyan-400 animate-spin" />
       </div>
     );
@@ -320,7 +320,7 @@ export default function App() {
 
   if (!meta) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#090a0f] text-slate-300 text-sm px-4 text-center">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-app text-slate-300 text-sm px-4 text-center">
         {notice?.kind === 'error' ? (
           <>
             <p className="text-rose-300 max-w-md">{notice.text}</p>
@@ -340,15 +340,15 @@ export default function App() {
       <div className="flex items-center gap-1">
         <button
           onClick={() => setSelectedMonth(shiftMonth(selectedMonth, -1))}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 cursor-pointer"
+          className="p-1.5 rounded-lg text-slate-400 hover:text-fg hover:bg-ink/5 cursor-pointer"
           aria-label={isPt ? 'Mês anterior' : 'Previous month'}
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
-        <h1 className="text-base font-bold text-white min-w-[150px] text-center">{formatMonthLabel(selectedMonth, lang)}</h1>
+        <h1 className="text-base font-bold text-fg min-w-[150px] text-center">{formatMonthLabel(selectedMonth, lang)}</h1>
         <button
           onClick={() => setSelectedMonth(shiftMonth(selectedMonth, 1))}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 cursor-pointer"
+          className="p-1.5 rounded-lg text-slate-400 hover:text-fg hover:bg-ink/5 cursor-pointer"
           aria-label={isPt ? 'Próximo mês' : 'Next month'}
         >
           <ChevronRight className="w-4 h-4" />
@@ -370,7 +370,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#090a0f] text-white">
+    <div className="min-h-screen flex flex-col bg-app text-fg">
       <Header
         currentTab={currentTab}
         setCurrentTab={(tab) => {
@@ -419,7 +419,7 @@ export default function App() {
 
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-bold text-white">
+                <h2 className="text-sm font-bold text-fg">
                   {isPt ? 'Últimos lançamentos do mês' : 'Latest entries this month'}
                 </h2>
                 <button
@@ -491,7 +491,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-white/5 py-6 px-4 mt-auto text-center text-xs text-slate-500">
+      <footer className="border-t border-ink/5 py-6 px-4 mt-auto text-center text-xs text-slate-500">
         <span className="font-bold text-slate-300">MoziCash</span> · {t.tagline}
       </footer>
 

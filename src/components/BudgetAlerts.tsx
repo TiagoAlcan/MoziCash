@@ -89,9 +89,9 @@ export const BudgetAlerts: React.FC<Props> = ({ summary, budgets, meta, currency
         </div>
       )}
 
-      <form onSubmit={submit} className="rounded-xl border border-white/10 bg-[#12141c] p-4 sm:p-5 space-y-3">
+      <form onSubmit={submit} className="rounded-xl border border-ink/10 bg-surface p-4 sm:p-5 space-y-3">
         <div>
-          <h2 className="text-sm font-bold text-white flex items-center gap-2">
+          <h2 className="text-sm font-bold text-fg flex items-center gap-2">
             <Target className="w-4 h-4 text-cyan-400" />
             {t.budgetLimitsTitle}
           </h2>
@@ -104,7 +104,7 @@ export const BudgetAlerts: React.FC<Props> = ({ summary, budgets, meta, currency
             <select
               value={category}
               onChange={(e) => selectCategory(e.target.value)}
-              className="mt-1 w-full bg-[#090a0f] border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500"
+              className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg focus:outline-none focus:border-cyan-500"
             >
               <option value={TOTAL}>{label(TOTAL)}</option>
               <optgroup label={isPt ? 'Gastos fixos' : 'Fixed'}>
@@ -131,7 +131,7 @@ export const BudgetAlerts: React.FC<Props> = ({ summary, budgets, meta, currency
               step="0.01"
               value={limit}
               onChange={(e) => setLimit(e.target.value === '' ? '' : Number(e.target.value))}
-              className="mt-1 w-full bg-[#090a0f] border border-white/10 rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-500"
+              className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg font-mono focus:outline-none focus:border-cyan-500"
             />
           </label>
           <button
@@ -150,7 +150,7 @@ export const BudgetAlerts: React.FC<Props> = ({ summary, budgets, meta, currency
         </p>
       </form>
 
-      <div className="rounded-xl border border-white/10 bg-[#12141c] p-4 sm:p-5">
+      <div className="rounded-xl border border-ink/10 bg-surface p-4 sm:p-5">
         {alerts.length === 0 ? (
           <p className="text-xs text-slate-500 text-center py-6">
             {isPt ? 'Nenhum limite definido ainda.' : 'No limits set yet.'}
@@ -165,7 +165,7 @@ export const BudgetAlerts: React.FC<Props> = ({ summary, budgets, meta, currency
                     <button
                       type="button"
                       onClick={() => selectCategory(a.category)}
-                      className="font-semibold text-white hover:text-cyan-300 cursor-pointer text-left"
+                      className="font-semibold text-fg hover:text-cyan-300 cursor-pointer text-left"
                     >
                       {label(a.category)}
                     </button>
@@ -183,7 +183,7 @@ export const BudgetAlerts: React.FC<Props> = ({ summary, budgets, meta, currency
                     </div>
                   </div>
                   <div
-                    className="h-2 rounded-full bg-white/5 overflow-hidden"
+                    className="h-2 rounded-full bg-ink/5 overflow-hidden"
                     role="progressbar"
                     aria-valuenow={Math.round(a.percentage)}
                     aria-valuemin={0}

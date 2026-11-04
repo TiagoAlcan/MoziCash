@@ -98,8 +98,8 @@ export const RecurringManager: React.FC<Props> = ({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-white/10 bg-[#12141c] p-4 sm:p-5">
-        <h2 className="text-sm font-bold text-white flex items-center gap-2">
+      <div className="rounded-xl border border-ink/10 bg-surface p-4 sm:p-5">
+        <h2 className="text-sm font-bold text-fg flex items-center gap-2">
           <Repeat className="w-4 h-4 text-cyan-400" />
           {isPt ? 'Receitas e gastos recorrentes' : 'Recurring income and expenses'}
         </h2>
@@ -109,13 +109,13 @@ export const RecurringManager: React.FC<Props> = ({
             : 'Register once what repeats every month. Each month MoziCash suggests these entries for you to confirm with one click.'}
         </p>
         <div className="grid grid-cols-2 gap-3 mt-4">
-          <div className="p-3 rounded-lg bg-white/[0.03] border border-white/5">
+          <div className="p-3 rounded-lg bg-ink/[0.03] border border-ink/5">
             <div className="text-[11px] uppercase tracking-wider text-slate-400">{isPt ? 'Receita recorrente' : 'Recurring income'}</div>
             <div className="text-lg font-bold font-mono text-emerald-400 tabular-nums">
               {formatCurrency(monthlyTotal('income'), currency, lang)}
             </div>
           </div>
-          <div className="p-3 rounded-lg bg-white/[0.03] border border-white/5">
+          <div className="p-3 rounded-lg bg-ink/[0.03] border border-ink/5">
             <div className="text-[11px] uppercase tracking-wider text-slate-400">{isPt ? 'Fixos recorrentes' : 'Recurring fixed'}</div>
             <div className="text-lg font-bold font-mono text-orange-400 tabular-nums">
               {formatCurrency(monthlyTotal('fixed'), currency, lang)}
@@ -125,12 +125,12 @@ export const RecurringManager: React.FC<Props> = ({
       </div>
 
       {form && (
-        <form onSubmit={submit} className="rounded-xl border border-cyan-500/30 bg-[#12141c] p-4 sm:p-5 space-y-3">
+        <form onSubmit={submit} className="rounded-xl border border-cyan-500/30 bg-surface p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white">
+            <h3 className="text-sm font-bold text-fg">
               {editingId ? (isPt ? 'Editar recorrente' : 'Edit recurring') : isPt ? 'Novo recorrente' : 'New recurring'}
             </h3>
-            <button type="button" onClick={() => setForm(null)} className="p-1 text-slate-400 hover:text-white cursor-pointer" aria-label={isPt ? 'Fechar' : 'Close'}>
+            <button type="button" onClick={() => setForm(null)} className="p-1 text-slate-400 hover:text-fg cursor-pointer" aria-label={isPt ? 'Fechar' : 'Close'}>
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -148,7 +148,7 @@ export const RecurringManager: React.FC<Props> = ({
                     ? type === 'income'
                       ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                       : 'bg-orange-500/20 text-orange-300 border-orange-500/40'
-                    : 'bg-white/5 text-slate-400 border-white/5'
+                    : 'bg-ink/5 text-slate-400 border-ink/5'
                 }`}
               >
                 {type === 'income' ? (isPt ? 'Receita' : 'Income') : isPt ? 'Gasto fixo' : 'Fixed expense'}
@@ -165,7 +165,7 @@ export const RecurringManager: React.FC<Props> = ({
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder={form.type === 'income' ? (isPt ? 'Ex.: Salário' : 'e.g. Salary') : isPt ? 'Ex.: Aluguel' : 'e.g. Rent'}
-                className="mt-1 w-full bg-[#090a0f] border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500"
+                className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg focus:outline-none focus:border-cyan-500"
               />
             </label>
             <label className="block text-xs text-slate-300">
@@ -173,7 +173,7 @@ export const RecurringManager: React.FC<Props> = ({
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="mt-1 w-full bg-[#090a0f] border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500"
+                className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg focus:outline-none focus:border-cyan-500"
               >
                 {meta.categories[form.type].map((c) => (
                   <option key={c} value={c}>
@@ -191,7 +191,7 @@ export const RecurringManager: React.FC<Props> = ({
                 step="0.01"
                 value={form.amount || ''}
                 onChange={(e) => setForm({ ...form, amount: e.target.value === '' ? 0 : Number(e.target.value) })}
-                className="mt-1 w-full bg-[#090a0f] border border-white/10 rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-500"
+                className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg font-mono focus:outline-none focus:border-cyan-500"
               />
             </label>
             <label className="block text-xs text-slate-300">
@@ -204,7 +204,7 @@ export const RecurringManager: React.FC<Props> = ({
                 max={31}
                 value={form.day_of_month}
                 onChange={(e) => setForm({ ...form, day_of_month: Number(e.target.value) })}
-                className="mt-1 w-full bg-[#090a0f] border border-white/10 rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-500"
+                className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg font-mono focus:outline-none focus:border-cyan-500"
               />
             </label>
           </div>
@@ -217,11 +217,11 @@ export const RecurringManager: React.FC<Props> = ({
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               placeholder={isPt ? 'Ex.: Salário líquido da empresa X' : 'e.g. Net salary from company X'}
-              className="mt-1 w-full bg-[#090a0f] border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500 resize-none"
+              className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg focus:outline-none focus:border-cyan-500 resize-none"
             />
           </label>
           <div className="flex gap-2 pt-1">
-            <button type="button" onClick={() => setForm(null)} className="flex-1 py-2 rounded-lg bg-white/5 text-slate-300 text-xs font-semibold cursor-pointer">
+            <button type="button" onClick={() => setForm(null)} className="flex-1 py-2 rounded-lg bg-ink/5 text-slate-300 text-xs font-semibold cursor-pointer">
               {isPt ? 'Cancelar' : 'Cancel'}
             </button>
             <button
@@ -239,12 +239,12 @@ export const RecurringManager: React.FC<Props> = ({
       {groups.map((group) => {
         const list = items.filter((i) => i.type === group.type);
         return (
-          <div key={group.type} className="rounded-xl border border-white/10 bg-[#12141c] overflow-hidden">
-            <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+          <div key={group.type} className="rounded-xl border border-ink/10 bg-surface overflow-hidden">
+            <div className="px-4 py-3 border-b border-ink/10 flex items-center justify-between">
               <h3 className={`text-xs font-bold uppercase tracking-wider ${group.color}`}>{group.label}</h3>
               <button
                 onClick={() => openNew(group.type)}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-semibold cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ink/5 hover:bg-ink/10 text-slate-200 text-xs font-semibold cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {isPt ? 'Adicionar' : 'Add'}
@@ -255,11 +255,11 @@ export const RecurringManager: React.FC<Props> = ({
                 {isPt ? 'Nenhum item cadastrado.' : 'No items yet.'}
               </div>
             ) : (
-              <ul className="divide-y divide-white/5">
+              <ul className="divide-y divide-ink/5">
                 {list.map((item) => (
                   <li key={item.id} className={`px-4 py-3 flex items-center justify-between gap-3 ${item.active ? '' : 'opacity-50'}`}>
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-white truncate">{item.title}</div>
+                      <div className="text-sm font-semibold text-fg truncate">{item.title}</div>
                       <div className="text-[11px] text-slate-400 truncate">
                         {item.category} · {isPt ? 'todo dia' : 'every'} {item.day_of_month}
                         {!item.active && ` · ${isPt ? 'pausado' : 'paused'}`}
@@ -271,14 +271,14 @@ export const RecurringManager: React.FC<Props> = ({
                       </span>
                       <button
                         onClick={() => onUpdate(item.id, { ...item, active: !item.active }).catch(() => undefined)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-fg hover:bg-ink/10 cursor-pointer"
                         title={item.active ? (isPt ? 'Pausar' : 'Pause') : isPt ? 'Reativar' : 'Resume'}
                       >
                         {item.active ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                       </button>
                       <button
                         onClick={() => openEdit(item)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-fg hover:bg-ink/10 cursor-pointer"
                         title={isPt ? 'Editar' : 'Edit'}
                       >
                         <Edit2 className="w-3.5 h-3.5" />

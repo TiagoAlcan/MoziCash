@@ -44,7 +44,7 @@ export const Header: React.FC<HeaderProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#090a0f]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-ink/10 bg-app/90 backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
         <button
           onClick={() => setCurrentTab('dashboard')}
@@ -53,7 +53,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-white">
             M
           </div>
-          <span className="hidden sm:inline text-lg font-bold tracking-tight text-white group-hover:text-cyan-400 transition-colors">
+          <span className="hidden sm:inline text-lg font-bold tracking-tight text-fg group-hover:text-cyan-400 transition-colors">
             Mozi<span className="text-cyan-400">Cash</span>
           </span>
         </button>
@@ -65,7 +65,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => setCurrentTab(tab.id)}
               aria-current={currentTab === tab.id ? 'page' : undefined}
               className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                currentTab === tab.id ? 'bg-white/10 text-cyan-300' : 'text-slate-400 hover:text-white hover:bg-white/5'
+                currentTab === tab.id ? 'bg-ink/10 text-cyan-300' : 'text-slate-400 hover:text-fg hover:bg-ink/5'
               }`}
             >
               {tab.label}
@@ -77,7 +77,7 @@ export const Header: React.FC<HeaderProps> = ({
           <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-              className="bg-[#12141c] text-xs text-slate-300 border border-white/10 rounded-lg px-2 py-1.5 cursor-pointer hover:border-cyan-500/50 focus:outline-none focus:border-cyan-500"
+              className="bg-surface text-xs text-slate-300 border border-ink/10 rounded-lg px-2 py-1.5 cursor-pointer hover:border-cyan-500/50 focus:outline-none focus:border-cyan-500"
               title={isPt ? 'Moeda de exibição (não converte valores)' : 'Display currency (no conversion)'}
               aria-label={isPt ? 'Moeda' : 'Currency'}
             >
@@ -89,7 +89,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')}
-            className="flex items-center gap-1 bg-[#12141c] hover:bg-white/10 text-slate-300 border border-white/10 text-xs px-2 py-1.5 rounded-lg cursor-pointer"
+            className="flex items-center gap-1 bg-surface hover:bg-ink/10 text-slate-300 border border-ink/10 text-xs px-2 py-1.5 rounded-lg cursor-pointer"
             title={isPt ? 'Mudar para inglês' : 'Switch to Portuguese'}
           >
             <Globe className="w-3.5 h-3.5 text-slate-400" />
@@ -98,7 +98,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={() => setDarkMode(!darkMode)}
-            className="p-1.5 rounded-lg bg-[#12141c] hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer"
+            className="p-1.5 rounded-lg bg-surface hover:bg-ink/10 text-slate-300 border border-ink/10 cursor-pointer"
             title={darkMode ? (isPt ? 'Modo claro' : 'Light mode') : isPt ? 'Modo escuro' : 'Dark mode'}
             aria-label={darkMode ? (isPt ? 'Ativar modo claro' : 'Switch to light mode') : isPt ? 'Ativar modo escuro' : 'Switch to dark mode'}
           >
@@ -107,7 +107,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={onSignOut}
-            className="p-1.5 rounded-lg bg-[#12141c] hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer"
+            className="p-1.5 rounded-lg bg-surface hover:bg-ink/10 text-slate-300 border border-ink/10 cursor-pointer"
             title={`${isPt ? 'Sair' : 'Sign out'}${userEmail ? ` (${userEmail})` : ''}`}
             aria-label={isPt ? 'Sair' : 'Sign out'}
           >
@@ -125,7 +125,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       <nav
-        className="lg:hidden border-t border-white/5 px-2 py-2 flex gap-1 overflow-x-auto bg-[#0c0e14]"
+        className="lg:hidden border-t border-ink/5 px-2 py-2 flex gap-1 overflow-x-auto bg-sunken"
         aria-label={isPt ? 'Seções' : 'Sections'}
       >
         {tabs.map((tab) => (
@@ -134,7 +134,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => setCurrentTab(tab.id)}
             aria-current={currentTab === tab.id ? 'page' : undefined}
             className={`text-xs py-1 px-2.5 rounded whitespace-nowrap cursor-pointer ${
-              currentTab === tab.id ? 'text-cyan-400 font-bold bg-white/5' : 'text-slate-400 font-medium'
+              currentTab === tab.id ? 'text-cyan-400 font-bold bg-ink/5' : 'text-slate-400 font-medium'
             }`}
           >
             {tab.label}

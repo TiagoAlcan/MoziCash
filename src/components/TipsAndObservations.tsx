@@ -161,12 +161,12 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
 
   return (
     <>
-      <div className="rounded-xl border border-white/10 bg-[#12141c] p-4 flex flex-col justify-between h-full">
+      <div className="rounded-xl border border-ink/10 bg-surface p-4 flex flex-col justify-between h-full">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-white/5">
+        <div className="flex items-center justify-between pb-3 border-b border-ink/5">
           <div className="flex items-center gap-2">
             <Lightbulb className="w-4 h-4 text-cyan-400" />
-            <h3 className="text-sm font-bold text-white tracking-tight">
+            <h3 className="text-sm font-bold text-fg tracking-tight">
               {isPt ? 'Dicas & Observações' : 'Insights & Briefing'}
             </h3>
           </div>
@@ -176,11 +176,11 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
         </div>
 
         {/* 3 Compact Briefing Rows */}
-        <div className="divide-y divide-white/5 my-1">
+        <div className="divide-y divide-ink/5 my-1">
           {/* Item 1: 50-30-20 */}
           <div
             onClick={() => setSelectedDetail(item1)}
-            className="py-2.5 px-2 -mx-2 rounded-lg hover:bg-white/5 transition-colors cursor-pointer group"
+            className="py-2.5 px-2 -mx-2 rounded-lg hover:bg-ink/5 transition-colors cursor-pointer group"
           >
             <div className="flex items-center justify-between gap-2 mb-1">
               <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
@@ -206,7 +206,7 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
           {/* Item 2: Ritmo Diário */}
           <div
             onClick={() => setSelectedDetail(item2)}
-            className="py-2.5 px-2 -mx-2 rounded-lg hover:bg-white/5 transition-colors cursor-pointer group"
+            className="py-2.5 px-2 -mx-2 rounded-lg hover:bg-ink/5 transition-colors cursor-pointer group"
           >
             <div className="flex items-center justify-between gap-2 mb-1">
               <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
@@ -228,7 +228,7 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
           {/* Item 3: Maior Centro de Custo */}
           <div
             onClick={() => setSelectedDetail(item3)}
-            className="py-2.5 px-2 -mx-2 rounded-lg hover:bg-white/5 transition-colors cursor-pointer group"
+            className="py-2.5 px-2 -mx-2 rounded-lg hover:bg-ink/5 transition-colors cursor-pointer group"
           >
             <div className="flex items-center justify-between gap-2 mb-1">
               <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
@@ -249,7 +249,7 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
         </div>
 
         {/* Footer Quick Action */}
-        <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px]">
+        <div className="pt-2 border-t border-ink/5 flex items-center justify-between text-[11px]">
           <span className="text-slate-400">{isPt ? 'Limites de gastos:' : 'Spending limits:'}</span>
           <button
             onClick={onOpenBudgets}
@@ -263,19 +263,19 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
       {/* Modal de Detalhe Completo ao Clicar */}
       {selectedDetail && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[#12141c] border border-white/10 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl relative">
+          <div className="bg-surface border border-ink/10 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl relative">
             <div className="flex items-start justify-between">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 block mb-0.5">
                   {isPt ? 'Diagnóstico Financeiro Detalhado' : 'In-depth Financial Diagnosis'}
                 </span>
-                <h4 className="text-base font-bold text-white">
+                <h4 className="text-base font-bold text-fg">
                   {selectedDetail.title}
                 </h4>
               </div>
               <button
                 onClick={() => setSelectedDetail(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 cursor-pointer"
+                className="p-1 rounded-lg text-slate-400 hover:text-fg hover:bg-ink/5 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -286,7 +286,7 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
             </p>
 
             {/* Metrics Grid */}
-            <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/5">
+            <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-ink/[0.02] border border-ink/5">
               <div>
                 <span className="text-[10px] uppercase font-semibold text-slate-400 block">
                   {selectedDetail.metric1.label}
@@ -317,7 +317,7 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
 
             <button
               onClick={() => setSelectedDetail(null)}
-              className="w-full py-2 bg-white/10 hover:bg-white/15 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              className="w-full py-2 bg-ink/10 hover:bg-ink/15 text-fg text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
               {isPt ? 'Entendido / Fechar' : 'Understood / Close'}
             </button>

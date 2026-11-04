@@ -58,13 +58,13 @@ export const AiInsightsModal: React.FC<AiInsightsModalProps> = ({ month, dataVer
   return (
     <div className="space-y-4">
       {/* Potential Savings Banner */}
-      <div className="rounded-xl border border-cyan-500/30 bg-gradient-to-r from-cyan-950/40 via-[#121624] to-[#0d101a] p-4 sm:p-5 shadow-lg shadow-cyan-950/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="rounded-xl border border-cyan-500/30 bg-gradient-to-r from-cyan-950/40 via-surface to-sunken p-4 sm:p-5 shadow-lg shadow-cyan-950/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5 mb-1">
             <Sparkles className="w-3.5 h-3.5" />
             {t.potentialMonthlySavings}
           </span>
-          <div className="text-2xl sm:text-3xl font-bold font-mono text-white tabular-nums">
+          <div className="text-2xl sm:text-3xl font-bold font-mono text-fg tabular-nums">
             {formatCurrency(totalPotentialSavings, currency, lang)}
             <span className="text-xs text-slate-400 font-sans font-normal ml-2">
               /{isPt ? 'mês estimativa' : 'mo estimated'}
@@ -107,11 +107,11 @@ export const AiInsightsModal: React.FC<AiInsightsModalProps> = ({ month, dataVer
           insights.map((insight) => (
             <div
               key={insight.id}
-              className="rounded-xl border border-white/10 bg-[#12141c] p-4 sm:p-5 flex flex-col justify-between hover:border-white/20 transition-colors"
+              className="rounded-xl border border-ink/10 bg-surface p-4 sm:p-5 flex flex-col justify-between hover:border-ink/20 transition-colors"
             >
               <div>
                 <div className="flex items-center justify-between mb-2.5">
-                  <span className="flex items-center gap-2 text-xs font-bold text-white">
+                  <span className="flex items-center gap-2 text-xs font-bold text-fg">
                     {getTypeIcon(insight.type)}
                     <span>{insight.title}</span>
                   </span>
@@ -126,7 +126,7 @@ export const AiInsightsModal: React.FC<AiInsightsModalProps> = ({ month, dataVer
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-white/5 flex items-center gap-2 text-xs text-cyan-300 font-medium">
+              <div className="mt-4 pt-3 border-t border-ink/5 flex items-center gap-2 text-xs text-cyan-300 font-medium">
                 <span className="text-slate-500">{isPt ? 'Ação recomendada:' : 'Action:'}</span>
                 <span>{insight.action}</span>
               </div>

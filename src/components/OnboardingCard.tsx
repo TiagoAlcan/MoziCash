@@ -11,13 +11,13 @@ interface Props {
 export const OnboardingCard: React.FC<Props> = ({ lang, onStart }) => {
   const isPt = lang === 'pt';
   return (
-    <div className="rounded-2xl border border-cyan-500/30 bg-gradient-to-b from-[#131926] via-[#10131d] to-[#0c0e15] p-5 sm:p-6">
+    <div className="rounded-2xl border border-cyan-500/30 bg-gradient-to-b from-surface via-surface to-sunken p-5 sm:p-6">
       <div className="flex items-start gap-3">
         <div className="p-3 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white shrink-0">
           <Wallet className="w-6 h-6" />
         </div>
         <div>
-          <h2 className="text-lg font-extrabold text-white tracking-tight">
+          <h2 className="text-lg font-extrabold text-fg tracking-tight">
             {isPt ? 'Comece pelo que se repete todo mês' : 'Start with what repeats every month'}
           </h2>
           <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed max-w-2xl">

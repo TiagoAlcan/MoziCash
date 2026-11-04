@@ -11,9 +11,18 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <script>
+      // Aplica o tema salvo (ou o do sistema) antes de desenhar a página, evitando "piscar".
+      (function () {
+        var theme = null;
+        try { theme = localStorage.getItem('mozicash_theme'); } catch (e) {}
+        var light = theme ? theme === 'light' : window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+        document.documentElement.classList.toggle('dark', !light);
+      })();
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   </head>
-  <body class="bg-[#090a0f] text-slate-100 font-['Plus_Jakarta_Sans',sans-serif] antialiased selection:bg-cyan-500/20 selection:text-cyan-300 min-h-screen">
+  <body class="bg-app text-fg font-['Plus_Jakarta_Sans',sans-serif] antialiased selection:bg-cyan-500/20 min-h-screen">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -35,10 +35,10 @@ export const RecurringSuggestions: React.FC<Props> = ({ pending, month, currency
   };
 
   return (
-    <div className="rounded-xl border border-emerald-500/30 bg-gradient-to-r from-emerald-950/30 via-[#121624] to-[#0d101a] p-4 sm:p-5">
+    <div className="rounded-xl border border-emerald-500/30 bg-gradient-to-r from-emerald-950/30 via-surface to-sunken p-4 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
         <div>
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+          <h3 className="text-sm font-bold text-fg flex items-center gap-2">
             <CalendarCheck className="w-4 h-4 text-emerald-400" />
             {isPt
               ? `${pending.length} lançamento(s) recorrente(s) para ${formatMonthLabel(month, lang)}`
@@ -51,7 +51,7 @@ export const RecurringSuggestions: React.FC<Props> = ({ pending, month, currency
         <div className="flex gap-2">
           <button
             onClick={onManage}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold cursor-pointer"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-ink/5 hover:bg-ink/10 text-slate-300 text-xs font-semibold cursor-pointer"
           >
             <Settings2 className="w-3.5 h-3.5" />
             {isPt ? 'Gerenciar' : 'Manage'}
@@ -67,13 +67,13 @@ export const RecurringSuggestions: React.FC<Props> = ({ pending, month, currency
         </div>
       </div>
 
-      <ul className="divide-y divide-white/5">
+      <ul className="divide-y divide-ink/5">
         {pending.map((item) => (
           <li key={item.id} className="py-2 flex items-center justify-between gap-3">
             <div className="min-w-0 flex items-center gap-2">
               <Repeat className={`w-3.5 h-3.5 shrink-0 ${item.type === 'income' ? 'text-emerald-400' : 'text-orange-400'}`} />
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-white truncate">{item.title}</div>
+                <div className="text-xs font-semibold text-fg truncate">{item.title}</div>
                 <div className="text-[11px] text-slate-400 truncate">
                   {item.category} · {isPt ? 'dia' : 'day'} {item.day_of_month}
                 </div>
@@ -87,7 +87,7 @@ export const RecurringSuggestions: React.FC<Props> = ({ pending, month, currency
                 aria-label={isPt ? `Valor de ${item.title}` : `Amount for ${item.title}`}
                 value={amounts[item.id] ?? ''}
                 onChange={(e) => setAmounts({ ...amounts, [item.id]: Number(e.target.value) })}
-                className="w-28 bg-[#090a0f] border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono text-right focus:outline-none focus:border-emerald-500"
+                className="w-28 bg-app border border-ink/10 rounded-lg px-2 py-1 text-xs text-fg font-mono text-right focus:outline-none focus:border-emerald-500"
                 title={formatCurrency(item.amount, currency, lang)}
               />
               <button

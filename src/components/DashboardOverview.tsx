@@ -71,7 +71,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ summary, c
           ? 'Receitas − despesas'
           : 'Income − expenses',
       icon: isCurrent ? TrendingUp : Wallet,
-      tone: summary.net_balance >= 0 ? 'text-white' : 'text-rose-400',
+      tone: summary.net_balance >= 0 ? 'text-fg' : 'text-rose-400',
       iconBg: summary.net_balance >= 0 ? 'bg-cyan-500/10 text-cyan-400' : 'bg-rose-500/10 text-rose-400',
     },
     {
@@ -98,7 +98,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ summary, c
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
       {cards.map(({ label, value, hint, icon: Icon, tone, iconBg }) => (
-        <div key={label} className="rounded-xl border border-white/10 bg-[#12141c] p-4 flex flex-col justify-between min-w-0">
+        <div key={label} className="rounded-xl border border-ink/10 bg-surface p-4 flex flex-col justify-between min-w-0">
           <div className="flex items-center justify-between text-slate-400 mb-2 gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider truncate">{label}</span>
             <div className={`p-1.5 rounded-lg shrink-0 ${iconBg}`}>

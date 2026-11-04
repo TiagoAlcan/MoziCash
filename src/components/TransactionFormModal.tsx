@@ -208,8 +208,8 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
   if (!isOpen) return null;
 
   const inputClass = (field: Field) =>
-    `w-full bg-[#090a0f] border rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 ${
-      highlight.has(field) ? 'border-amber-400 ring-1 ring-amber-400/40' : 'border-white/10'
+    `w-full bg-app border rounded-lg px-3 py-2 text-xs text-fg placeholder-slate-500 focus:outline-none focus:border-cyan-500 ${
+      highlight.has(field) ? 'border-amber-400 ring-1 ring-amber-400/40' : 'border-ink/10'
     }`;
 
   const typeButtons: { value: TransactionType; label: string; active: string }[] = [
@@ -231,15 +231,15 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
       aria-modal="true"
       aria-labelledby="tx-modal-title"
     >
-      <div className="bg-[#12141c] border border-white/10 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+      <div className="bg-surface border border-ink/10 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
         {/* Cabeçalho */}
-        <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-ink/10 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h2 id="tx-modal-title" className="text-base font-bold text-white">
+              <h2 id="tx-modal-title" className="text-base font-bold text-fg">
                 {initialTransaction ? (isPt ? 'Editar lançamento' : 'Edit entry') : isPt ? 'Novo lançamento' : 'New entry'}
               </h2>
               <span className="text-xs text-slate-400">{isPt ? 'Receitas, fixos e variáveis' : 'Income, fixed and variable'}</span>
@@ -248,7 +248,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           <button
             onClick={onClose}
             aria-label={isPt ? 'Fechar' : 'Close'}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-fg hover:bg-ink/5 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -256,7 +256,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
 
         {/* Abas de entrada */}
         {!initialTransaction && (
-          <div className="px-5 pt-3 pb-2 border-b border-white/5 flex gap-1 bg-[#0d0f16]">
+          <div className="px-5 pt-3 pb-2 border-b border-ink/5 flex gap-1 bg-sunken">
             {tabs.map(({ value, icon: Icon, label }) => (
               <button
                 key={value}
@@ -265,7 +265,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                 className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                   activeTab === value
                     ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
+                    : 'text-slate-400 hover:text-fg hover:bg-ink/5'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -291,7 +291,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
 
           {/* Voz */}
           {activeTab === 'voice' && !initialTransaction && (
-            <div className="text-center space-y-4 bg-white/[0.02] rounded-xl border border-white/5 p-4">
+            <div className="text-center space-y-4 bg-ink/[0.02] rounded-xl border border-ink/5 p-4">
               {speechOk ? (
                 <>
                   <p className="text-xs text-slate-300 max-w-sm mx-auto leading-relaxed">{t.voicePrompt}</p>
@@ -340,7 +340,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
 
           {/* Chat */}
           {activeTab === 'chat' && !initialTransaction && (
-            <form onSubmit={handleChatSubmit} className="space-y-3 bg-white/[0.02] rounded-xl border border-white/5 p-4">
+            <form onSubmit={handleChatSubmit} className="space-y-3 bg-ink/[0.02] rounded-xl border border-ink/5 p-4">
               <label htmlFor="chat-input" className="block text-xs font-medium text-slate-300">
                 {t.chatPrompt}
               </label>
@@ -352,7 +352,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
                   placeholder={t.chatPlaceholder}
-                  className="flex-1 bg-[#090a0f] border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                  className="flex-1 bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg placeholder-slate-500 focus:outline-none focus:border-cyan-500"
                 />
                 <button
                   type="submit"
@@ -384,7 +384,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                   aria-checked={type === b.value}
                   onClick={() => changeType(b.value)}
                   className={`py-2 px-2 text-xs font-bold rounded-lg border transition-all cursor-pointer text-center ${
-                    type === b.value ? b.active : 'bg-white/5 text-slate-400 border-white/5 hover:text-white'
+                    type === b.value ? b.active : 'bg-ink/5 text-slate-400 border-ink/5 hover:text-fg'
                   }`}
                 >
                   {b.label}
@@ -494,7 +494,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
             )}
 
             {type !== 'variable' && !initialTransaction && (
-              <label className="flex items-start gap-2 text-xs text-slate-300 cursor-pointer p-2.5 rounded-lg bg-white/[0.03] border border-white/5">
+              <label className="flex items-start gap-2 text-xs text-slate-300 cursor-pointer p-2.5 rounded-lg bg-ink/[0.03] border border-ink/5">
                 <input
                   type="checkbox"
                   checked={makeRecurring}
@@ -502,7 +502,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                   className="accent-cyan-500 mt-0.5"
                 />
                 <span>
-                  <strong className="text-white">{isPt ? 'Repete todo mês' : 'Repeats monthly'}</strong>
+                  <strong className="text-fg">{isPt ? 'Repete todo mês' : 'Repeats monthly'}</strong>
                   <span className="block text-slate-400">
                     {isPt
                       ? `Nos próximos meses o MoziCash vai sugerir este lançamento no dia ${date ? Number(date.slice(8, 10)) : ''} para você só confirmar.`
@@ -516,7 +516,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
+                className="flex-1 py-2 rounded-lg bg-ink/5 hover:bg-ink/10 text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
               >
                 {t.cancel}
               </button>
