@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { Transaction, TransactionType, CurrencyCode, LanguageCode } from '../types/financial.ts';
+import type { Transaction, TransactionType, CurrencyCode, LanguageCode } from '../types/financial.ts';
 import { translations, formatCurrency, formatDate } from '../services/i18n.ts';
-import { Search, Filter, Edit2, Trash2, ArrowDownLeft, ArrowUpRight, Lock, FileSpreadsheet, Printer } from 'lucide-react';
+import { Search, Edit2, Trash2, ArrowDownLeft, ArrowUpRight, Lock, FileSpreadsheet, Printer, Repeat, CircleCheck, Circle } from 'lucide-react';
 
 interface TransactionListProps {
   transactions: Transaction[];
   onEdit: (tx: Transaction) => void;
   onDelete: (id: string) => Promise<void>;
+  onTogglePaid: (tx: Transaction) => Promise<void>;
   onExportCSV: () => void;
   onExportPDF: () => void;
   currency: CurrencyCode;
@@ -19,6 +20,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   transactions,
   onEdit,
   onDelete,
+  onTogglePaid,
   onExportCSV,
   onExportPDF,
   currency,
@@ -73,7 +75,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
               {t.navTransactions}
             </h3>
             <span className="text-xs text-slate-400">
-              {filtered.length} {filtered.length === 1 ? 'registro' : 'registros'} {isPt ? 'encontrados' : 'found'}
+              {filtered.length} {isPt ? (filtered.length === 1 ? 'registro' : 'registros') : filtered.length === 1 ? 'entry' : 'entries'}
             </span>
           </div>
 
@@ -214,7 +216,12 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                   >
                     {/* Título & Descrição */}
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-white">{tx.title}</div>
+                      <div className="font-semibold text-white flex items-center gap-1.5">
+                        {tx.title}
+                        {tx.recurring_id && (
+                          <Repeat className="w-3 h-3 text-slate-500" aria-label={isPt ? 'Recorrente' : 'Recurring'} />
+                        )}
+                      </div>
                       {tx.description && (
                         <div className="text-[11px] text-slate-400 truncate max-w-xs sm:max-w-md">
                           {tx.description}
@@ -241,10 +248,26 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                             <span className="text-emerald-400">{t.income}</span>
                           </>
                         ) : isFixed ? (
-                          <>
+                          <button
+                            type="button"
+                            onClick={() => onTogglePaid(tx)}
+                            className="flex items-center gap-1.5 cursor-pointer group/paid"
+                            title={isPt ? 'Marcar como pago/pendente' : 'Toggle paid/pending'}
+                          >
                             <Lock className="w-3.5 h-3.5 text-orange-400" />
                             <span className="text-orange-400">{t.fixed}</span>
-                          </>
+                            {tx.paid ? (
+                              <span className="flex items-center gap-0.5 text-emerald-400">
+                                <CircleCheck className="w-3.5 h-3.5" />
+                                {isPt ? 'pago' : 'paid'}
+                              </span>
+                            ) : (
+                              <span className="flex items-center gap-0.5 text-slate-400 group-hover/paid:text-white">
+                                <Circle className="w-3.5 h-3.5" />
+                                {isPt ? 'pendente' : 'pending'}
+                              </span>
+                            )}
+                          </button>
                         ) : (
                           <>
                             <ArrowDownLeft className="w-3.5 h-3.5 text-sky-400" />

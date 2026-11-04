@@ -1,234 +1,210 @@
 import React, { useState } from 'react';
-import { FinancialSummary, CurrencyCode, LanguageCode, TransactionCategory } from '../types/financial.ts';
-import { translations, formatCurrency } from '../services/i18n.ts';
-import { ShieldAlert, AlertTriangle, CheckCircle, Plus, Edit2, Sliders } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Loader2, ShieldAlert, Target, Trash2 } from 'lucide-react';
+import type { BudgetAlert, CurrencyCode, FinancialSummary, LanguageCode, Meta } from '../types/financial.ts';
+import { formatCurrency, translations } from '../services/i18n.ts';
 
-interface BudgetAlertsProps {
+interface Props {
   summary: FinancialSummary;
   budgets: Record<string, number>;
-  onSetBudget: (category: string, limit_amount: number) => Promise<void>;
+  meta: Meta;
   currency: CurrencyCode;
   lang: LanguageCode;
+  onSetBudget: (category: string, limit: number) => Promise<void>;
+  onDeleteBudget: (category: string) => Promise<void>;
 }
 
-export const BudgetAlerts: React.FC<BudgetAlertsProps> = ({
-  summary,
-  budgets,
-  onSetBudget,
-  currency,
-  lang,
-}) => {
+const STATUS_STYLE = {
+  ok: { bar: 'bg-emerald-500', text: 'text-emerald-400' },
+  warning: { bar: 'bg-amber-400', text: 'text-amber-300' },
+  exceeded: { bar: 'bg-rose-500', text: 'text-rose-400' },
+};
+
+export const BudgetAlerts: React.FC<Props> = ({ summary, budgets, meta, currency, lang, onSetBudget, onDeleteBudget }) => {
   const t = translations[lang];
   const isPt = lang === 'pt';
+  const TOTAL = meta.total_budget_key;
 
-  const [selectedCategory, setSelectedCategory] = useState<string>('Alimentação');
-  const [limitInput, setLimitInput] = useState<number | ''>('');
-  const [isEditing, setIsEditing] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
+  const [category, setCategory] = useState<string>(TOTAL);
+  const [limit, setLimit] = useState<number | ''>(budgets[TOTAL] ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const categoriesList: TransactionCategory[] = [
-    'Alimentação',
-    'Transporte',
-    'Lazer',
-    'Saúde',
-    'Educação',
-    'Moradia',
-    'Contas',
-    'Assinaturas',
-    'Compras',
-    'Outros',
-  ];
+  const label = (cat: string) => (cat === TOTAL ? (isPt ? 'Teto global de despesas' : 'Global spending cap') : cat);
 
-  const handleSaveBudget = async (e: React.FormEvent) => {
+  const selectCategory = (cat: string) => {
+    setCategory(cat);
+    setLimit(budgets[cat] ?? '');
+    setError(null);
+  };
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCategory || !limitInput || Number(limitInput) <= 0) return;
-    setIsSaving(true);
+    if (limit === '' || !(Number(limit) > 0)) {
+      setError(isPt ? 'Informe um limite maior que zero.' : 'Enter a limit above zero.');
+      return;
+    }
+    setSaving(true);
+    setError(null);
     try {
-      await onSetBudget(selectedCategory, Number(limitInput));
-      setIsEditing(false);
-      setLimitInput('');
+      await onSetBudget(category, Math.round(Number(limit) * 100) / 100);
+    } catch (err: any) {
+      setError(err.message);
     } finally {
-      setIsSaving(false);
+      setSaving(false);
     }
   };
 
-  // Check exceeded categories
-  const exceededBudgets = summary.budget_alerts.filter((b) => b.exceeded);
-  const warningBudgets = summary.budget_alerts.filter((b) => !b.exceeded && b.percentage >= 75);
+  const remove = async (cat: string) => {
+    if (window.confirm(isPt ? `Remover o limite de "${label(cat)}"?` : `Remove the "${label(cat)}" limit?`)) {
+      await onDeleteBudget(cat);
+    }
+  };
+
+  const alerts: BudgetAlert[] = [...(summary.total_budget ? [summary.total_budget] : []), ...summary.budget_alerts];
+  const exceeded = alerts.filter((a) => a.status === 'exceeded');
+  const warnings = alerts.filter((a) => a.status === 'warning');
 
   return (
-    <div className="space-y-4">
-      {/* Exceeded Banner Alerts */}
-      {exceededBudgets.length > 0 && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 sm:p-5 flex items-start gap-3.5 shadow-lg shadow-rose-950/20">
-          <div className="p-2 rounded-lg bg-rose-500/20 text-rose-400 shrink-0 mt-0.5">
-            <ShieldAlert className="w-5 h-5 animate-bounce" />
-          </div>
-          <div>
-            <h4 className="text-sm font-bold text-rose-300">
-              {isPt ? 'Alerta Crítico: Limites Ultrapassados' : 'Critical Alert: Budgets Exceeded'}
-            </h4>
-            <p className="text-xs text-rose-200/90 mt-1 leading-relaxed">
-              {isPt
-                ? `Você excedeu o teto estipulado em ${exceededBudgets.map((b) => `"${b.category}" (+${formatCurrency(b.spent - b.limit, currency, lang)})`).join(', ')}. Reduza despesas não essenciais.`
-                : `You exceeded the limit in ${exceededBudgets.map((b) => `"${b.category}" (+${formatCurrency(b.spent - b.limit, currency, lang)})`).join(', ')}. Cut back on non-essential spending.`}
-            </p>
-          </div>
+    <div className="space-y-5">
+      {(exceeded.length > 0 || warnings.length > 0) && (
+        <div className="space-y-2">
+          {exceeded.length > 0 && (
+            <div role="alert" className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs flex gap-2">
+              <ShieldAlert className="w-4 h-4 shrink-0 text-rose-400" />
+              <span>
+                <strong>{t.limitExceeded}:</strong>{' '}
+                {exceeded.map((a) => `${label(a.category)} (+${formatCurrency(a.excess, currency, lang)})`).join(', ')}
+              </span>
+            </div>
+          )}
+          {warnings.length > 0 && (
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
+              <span>
+                <strong>{t.limitWarning}:</strong>{' '}
+                {warnings.map((a) => `${label(a.category)} (${a.percentage.toFixed(0)}%)`).join(', ')}
+              </span>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Main Budget Card */}
-      <div className="rounded-xl border border-white/10 bg-[#12141c] p-4 sm:p-5">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-5">
-          <div>
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-cyan-400" />
-              <span>{t.budgetLimitsTitle}</span>
-            </h3>
-            <span className="text-xs text-slate-400">
-              {t.budgetLimitsSubtitle}
-            </span>
-          </div>
-
-          <button
-            onClick={() => setIsEditing(!isEditing)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-xs font-semibold transition-colors cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{isEditing ? (isPt ? 'Fechar Formulário' : 'Close Form') : t.setLimit}</span>
-          </button>
+      <form onSubmit={submit} className="rounded-xl border border-white/10 bg-[#12141c] p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 className="text-sm font-bold text-white flex items-center gap-2">
+            <Target className="w-4 h-4 text-cyan-400" />
+            {t.budgetLimitsTitle}
+          </h2>
+          <p className="text-xs text-slate-400 mt-1">{t.budgetLimitsSubtitle}</p>
         </div>
-
-        {/* Set / Edit Budget Form */}
-        {isEditing && (
-          <form
-            onSubmit={handleSaveBudget}
-            className="mb-6 p-4 rounded-xl bg-white/[0.02] border border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end"
-          >
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
-                {t.category}
-              </label>
-              <select
-                value={selectedCategory}
-                onChange={(e) => {
-                  setSelectedCategory(e.target.value);
-                  const currentLim = budgets[e.target.value];
-                  if (currentLim) setLimitInput(currentLim);
-                }}
-                className="w-full bg-[#090a0f] border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500 cursor-pointer"
-              >
-                {categoriesList.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
+        {error && <div className="p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">{error}</div>}
+        <div className="grid grid-cols-1 sm:grid-cols-[1fr_180px_auto] gap-2 items-end">
+          <label className="block text-xs text-slate-300">
+            {t.category}
+            <select
+              value={category}
+              onChange={(e) => selectCategory(e.target.value)}
+              className="mt-1 w-full bg-[#090a0f] border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500"
+            >
+              <option value={TOTAL}>{label(TOTAL)}</option>
+              <optgroup label={isPt ? 'Gastos fixos' : 'Fixed'}>
+                {meta.categories.fixed.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
                   </option>
                 ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
-                {isPt ? 'Teto Mensal Máximo' : 'Max Monthly Limit'} ({currency})
-              </label>
-              <input
-                type="number"
-                step="10"
-                min="10"
-                required
-                value={limitInput}
-                onChange={(e) => setLimitInput(e.target.value === '' ? '' : parseFloat(e.target.value))}
-                placeholder="Ex: 800.00"
-                className="w-full bg-[#090a0f] border border-white/10 rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-500"
-              />
-            </div>
-
-            <div>
-              <button
-                type="submit"
-                disabled={isSaving}
-                className="w-full py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
-              >
-                {isSaving ? (isPt ? 'Salvando...' : 'Saving...') : (isPt ? 'Gravar Teto' : 'Save Limit')}
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Budget Limit Progress Bars */}
-        <div className="space-y-4">
-          {summary.budget_alerts.length === 0 ? (
-            <p className="text-xs text-slate-500 italic text-center py-6">
-              {isPt
-                ? 'Nenhum teto orçamentário configurado para as categorias com gastos.'
-                : 'No budget limits configured for categories with spending.'}
-            </p>
-          ) : (
-            summary.budget_alerts.map((alert) => {
-              const pct = alert.percentage;
-              let barColor = 'bg-emerald-500';
-              let statusText = t.limitSafe;
-              let badgeBg = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
-
-              if (pct >= 100) {
-                barColor = 'bg-rose-500';
-                statusText = t.limitExceeded;
-                badgeBg = 'bg-rose-500/10 text-rose-400 border-rose-500/20';
-              } else if (pct >= 75) {
-                barColor = 'bg-amber-500';
-                statusText = t.limitWarning;
-                badgeBg = 'bg-amber-500/10 text-amber-400 border-amber-500/20';
-              }
-
-              return (
-                <div key={alert.category} className="p-3.5 rounded-lg bg-white/[0.02] border border-white/5 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-white">{alert.category}</span>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-mono border ${badgeBg}`}>
-                        {statusText} ({pct}%)
-                      </span>
-                    </div>
-                    <div className="font-mono text-slate-300 text-right">
-                      <strong className="text-white">{formatCurrency(alert.spent, currency, lang)}</strong>
-                      <span className="text-slate-500 mx-1">/</span>
-                      <span className="text-slate-400">{formatCurrency(alert.limit, currency, lang)}</span>
-                    </div>
-                  </div>
-
-                  {/* Progress Bar Track */}
-                  <div className="h-2 w-full bg-white/10 rounded-full overflow-hidden">
-                    <div
-                      style={{ width: `${Math.min(100, pct)}%` }}
-                      className={`h-full ${barColor} transition-all duration-300`}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px] text-slate-400">
-                    <span>
-                      {alert.exceeded
-                        ? isPt
-                          ? `Excedido em ${formatCurrency(alert.spent - alert.limit, currency, lang)}`
-                          : `Exceeded by ${formatCurrency(alert.spent - alert.limit, currency, lang)}`
-                        : isPt
-                        ? `Restante seguro: ${formatCurrency(alert.remaining, currency, lang)}`
-                        : `Remaining safe: ${formatCurrency(alert.remaining, currency, lang)}`}
-                    </span>
-                    <button
-                      onClick={() => {
-                        setSelectedCategory(alert.category);
-                        setLimitInput(alert.limit);
-                        setIsEditing(true);
-                      }}
-                      className="text-cyan-400 hover:text-cyan-300 font-medium cursor-pointer"
-                    >
-                      {isPt ? 'Ajustar' : 'Adjust'}
-                    </button>
-                  </div>
-                </div>
-              );
-            })
-          )}
+              </optgroup>
+              <optgroup label={isPt ? 'Gastos variáveis' : 'Variable'}>
+                {meta.categories.variable.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </label>
+          <label className="block text-xs text-slate-300">
+            {isPt ? 'Limite mensal' : 'Monthly limit'} ({currency})
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={limit}
+              onChange={(e) => setLimit(e.target.value === '' ? '' : Number(e.target.value))}
+              className="mt-1 w-full bg-[#090a0f] border border-white/10 rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-500"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={saving}
+            className="py-2 px-4 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            {budgets[category] ? (isPt ? 'Atualizar' : 'Update') : t.setLimit}
+          </button>
         </div>
+        <p className="text-[11px] text-slate-500">
+          {isPt
+            ? 'Faixas: até 75% seguro · 75% a 99% atenção · 100% ou mais estourado. Você recebe um aviso ao salvar um gasto que cruza essas faixas.'
+            : 'Bands: under 75% safe · 75–99% warning · 100%+ exceeded. You get a notice when saving an expense that crosses a band.'}
+        </p>
+      </form>
+
+      <div className="rounded-xl border border-white/10 bg-[#12141c] p-4 sm:p-5">
+        {alerts.length === 0 ? (
+          <p className="text-xs text-slate-500 text-center py-6">
+            {isPt ? 'Nenhum limite definido ainda.' : 'No limits set yet.'}
+          </p>
+        ) : (
+          <ul className="space-y-4">
+            {alerts.map((a) => {
+              const style = STATUS_STYLE[a.status];
+              return (
+                <li key={a.category} className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => selectCategory(a.category)}
+                      className="font-semibold text-white hover:text-cyan-300 cursor-pointer text-left"
+                    >
+                      {label(a.category)}
+                    </button>
+                    <div className="flex items-center gap-2">
+                      <span className={`font-mono tabular-nums ${style.text}`}>
+                        {formatCurrency(a.spent, currency, lang)} / {formatCurrency(a.limit, currency, lang)}
+                      </span>
+                      <button
+                        onClick={() => remove(a.category)}
+                        className="p-1 rounded text-slate-500 hover:text-rose-400 cursor-pointer"
+                        title={isPt ? 'Remover limite' : 'Remove limit'}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  <div
+                    className="h-2 rounded-full bg-white/5 overflow-hidden"
+                    role="progressbar"
+                    aria-valuenow={Math.round(a.percentage)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={label(a.category)}
+                  >
+                    <div className={`h-full ${style.bar} transition-all`} style={{ width: `${Math.min(100, a.percentage)}%` }} />
+                  </div>
+                  <div className={`text-[11px] flex items-center gap-1 ${style.text}`}>
+                    {a.status === 'ok' && <CheckCircle2 className="w-3 h-3" />}
+                    {a.status !== 'ok' && <AlertTriangle className="w-3 h-3" />}
+                    {a.percentage.toFixed(0)}% ·{' '}
+                    {a.status === 'exceeded'
+                      ? `${isPt ? 'excedeu' : 'over by'} ${formatCurrency(a.excess, currency, lang)}`
+                      : `${formatCurrency(a.remaining, currency, lang)} ${isPt ? 'disponíveis' : 'left'}`}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
     </div>
   );

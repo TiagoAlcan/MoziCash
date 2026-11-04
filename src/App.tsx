@@ -1,17 +1,32 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
+import React, { useCallback, useEffect, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
 
-import React, { useState, useEffect } from 'react';
-import { Transaction, CurrencyCode, LanguageCode, FinancialSummary } from './types/financial.ts';
-import { StorageService } from './services/storageService.ts';
-import { ExportService } from './services/exportService.ts';
-import { translations } from './services/i18n.ts';
+import type {
+  CurrencyCode,
+  FinancialSummary,
+  LanguageCode,
+  Meta,
+  RecurringInput,
+  RecurringItem,
+  RecurringType,
+  SaveResult,
+  Transaction,
+  TransactionInput,
+  UserSettings,
+} from './types/financial.ts';
+import { EMPTY_SUMMARY } from './types/financial.ts';
+import { supabase } from './lib/supabase.ts';
+import { api } from './services/api.ts';
+import { formatCurrency, translations } from './services/i18n.ts';
+import { currentMonth, formatMonthLabel, shiftMonth } from './utils/dates.ts';
 
-import { Header } from './components/Header.tsx';
+import { AuthScreen } from './components/AuthScreen.tsx';
+import { Header, type Tab } from './components/Header.tsx';
 import { NudgeBanner } from './components/NudgeBanner.tsx';
-import { InitialIncomeSetup } from './components/InitialIncomeSetup.tsx';
+import { OnboardingCard } from './components/OnboardingCard.tsx';
+import { RecurringSuggestions } from './components/RecurringSuggestions.tsx';
+import { RecurringManager } from './components/RecurringManager.tsx';
 import { DashboardOverview } from './components/DashboardOverview.tsx';
 import { AnalyticsCharts } from './components/AnalyticsCharts.tsx';
 import { TipsAndObservations } from './components/TipsAndObservations.tsx';
@@ -20,104 +35,255 @@ import { BudgetAlerts } from './components/BudgetAlerts.tsx';
 import { AiInsightsModal } from './components/AiInsightsModal.tsx';
 import { TransactionFormModal } from './components/TransactionFormModal.tsx';
 
+type Notice = { kind: 'error' | 'success' | 'warning'; text: string };
+
+const THEME_KEY = 'mozicash_theme';
+
+const initialDarkMode = (): boolean => {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved) return saved !== 'light';
+  } catch {
+    /* armazenamento indisponível */
+  }
+  return typeof window === 'undefined' || !window.matchMedia?.('(prefers-color-scheme: light)').matches;
+};
+
 export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+
   const [currency, setCurrency] = useState<CurrencyCode>('BRL');
   const [lang, setLang] = useState<LanguageCode>('pt');
-  const [darkMode, setDarkMode] = useState<boolean>(true);
-  const [currentTab, setCurrentTab] = useState<'dashboard' | 'transactions' | 'budgets' | 'insights'>('dashboard');
+  const [darkMode, setDarkMode] = useState<boolean>(initialDarkMode);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
 
-  const now = new Date();
-  const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthStr);
+  const [currentTab, setCurrentTab] = useState<Tab>('dashboard');
+  const [selectedMonth, setSelectedMonth] = useState<string>(currentMonth());
 
+  const [meta, setMeta] = useState<Meta | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [budgets, setBudgets] = useState<Record<string, number>>({});
-  const [summary, setSummary] = useState<FinancialSummary>({
-    total_income: 0,
-    total_fixed: 0,
-    total_variable: 0,
-    total_expenses: 0,
-    net_balance: 0,
-    savings_rate: 0,
-    transaction_count: 0,
-    category_breakdown: {},
-    budget_alerts: [],
-  });
+  const [summary, setSummary] = useState<FinancialSummary>(EMPTY_SUMMARY);
+  const [recurring, setRecurring] = useState<RecurringItem[]>([]);
+  const [pending, setPending] = useState<RecurringItem[]>([]);
+  const [dataVersion, setDataVersion] = useState(0);
+  const [loading, setLoading] = useState(false);
 
-  const [isBackendOnline, setIsBackendOnline] = useState<boolean>(true);
-  const [isFormOpen, setIsFormOpen] = useState<boolean>(false);
-  const [isRecurringIncomeModalOpen, setIsRecurringIncomeModalOpen] = useState<boolean>(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<'voice' | 'chat' | 'manual'>('manual');
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [recurringAutoOpen, setRecurringAutoOpen] = useState<RecurringType | null>(null);
 
-  // Sync Dark Mode class with <html>
+  const isPt = lang === 'pt';
+  const t = translations[lang];
+
+  // ---------------------------------------------------------------- Sessão
   useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-      document.body.className = "bg-[#090a0f] text-slate-100 font-['Plus_Jakarta_Sans',sans-serif] antialiased selection:bg-cyan-500/20 selection:text-cyan-300 min-h-screen";
-    } else {
-      document.documentElement.classList.remove('dark');
-      document.body.className = "bg-slate-50 text-slate-900 font-['Plus_Jakarta_Sans',sans-serif] antialiased selection:bg-cyan-500/20 selection:text-cyan-800 min-h-screen";
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setAuthReady(true);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => setSession(newSession));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  // ---------------------------------------------------------------- Tema
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    try {
+      localStorage.setItem(THEME_KEY, darkMode ? 'dark' : 'light');
+    } catch {
+      /* armazenamento indisponível */
     }
   }, [darkMode]);
 
-  // Load Initial Data
-  const refreshData = async () => {
-    const isOnline = await StorageService.checkBackend();
-    setIsBackendOnline(isOnline);
+  // ---------------------------------------------------------------- Avisos
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), notice.kind === 'error' ? 8000 : 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
-    const [txList, budgetMap, sum] = await Promise.all([
-      StorageService.getTransactions(),
-      StorageService.getBudgets(),
-      StorageService.getSummary(selectedMonth),
-    ]);
+  const showError = (err: unknown) =>
+    setNotice({ kind: 'error', text: err instanceof Error ? err.message : String(err) });
 
-    setTransactions(txList);
-    setBudgets(budgetMap);
-    setSummary(sum);
-  };
+  // ---------------------------------------------------------------- Carga inicial (após login)
+  useEffect(() => {
+    if (!session) return;
+    let cancelled = false;
+    setSettingsLoaded(false);
+    (async () => {
+      try {
+        const [metaData, settings, recurringItems] = await Promise.all([
+          api.meta(),
+          api.getSettings(),
+          api.listRecurring(),
+        ]);
+        if (cancelled) return;
+        setMeta(metaData);
+        setCurrency(settings.currency);
+        setLang(settings.lang);
+        setDarkMode(settings.theme !== 'light');
+        setRecurring(recurringItems);
+        setSettingsLoaded(true);
+      } catch (err) {
+        if (!cancelled) showError(err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.user.id]);
+
+  // Persiste preferências quando mudam (depois de carregadas do servidor)
+  useEffect(() => {
+    if (!session || !settingsLoaded) return;
+    const settings: UserSettings = { currency, lang, theme: darkMode ? 'dark' : 'light' };
+    api.saveSettings(settings).catch(showError);
+  }, [currency, lang, darkMode, settingsLoaded]);
+
+  // ---------------------------------------------------------------- Dados do mês
+  const refreshMonth = useCallback(async () => {
+    if (!session) return;
+    setLoading(true);
+    try {
+      const [txs, sum, budgetMap, pendingItems] = await Promise.all([
+        api.listTransactions(selectedMonth),
+        api.summary(selectedMonth),
+        api.listBudgets(),
+        api.pendingRecurring(selectedMonth),
+      ]);
+      setTransactions(txs);
+      setSummary(sum);
+      setBudgets(budgetMap);
+      setPending(pendingItems);
+      setDataVersion((v) => v + 1);
+    } catch (err) {
+      showError(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [session?.user.id, selectedMonth]);
 
   useEffect(() => {
-    refreshData();
-  }, [selectedMonth]);
+    refreshMonth();
+  }, [refreshMonth]);
 
-  // Handlers
-  const handleSaveTransaction = async (tx: Omit<Transaction, 'id'> & { id?: string }) => {
-    await StorageService.saveTransaction(tx);
-    await refreshData();
+  const refreshRecurring = async () => setRecurring(await api.listRecurring());
+
+  // ---------------------------------------------------------------- Ações
+  const budgetNotice = (result: SaveResult) => {
+    const alert = result.budget_alert;
+    if (!alert || !meta) return null;
+    const name = alert.category === meta.total_budget_key ? (isPt ? 'Teto global' : 'Global cap') : alert.category;
+    const M = (v: number) => formatCurrency(v, currency, lang);
+    return alert.status === 'exceeded'
+      ? {
+          kind: 'error' as const,
+          text: isPt
+            ? `Limite estourado em ${name}: ${M(alert.spent)} de ${M(alert.limit)} (+${M(alert.excess)}).`
+            : `${name} limit exceeded: ${M(alert.spent)} of ${M(alert.limit)} (+${M(alert.excess)}).`,
+        }
+      : {
+          kind: 'warning' as const,
+          text: isPt
+            ? `Atenção: ${name} já usou ${alert.percentage.toFixed(0)}% do limite (${M(alert.spent)} de ${M(alert.limit)}).`
+            : `Heads up: ${name} is at ${alert.percentage.toFixed(0)}% of its limit.`,
+        };
   };
 
-  const handleSaveRecurringIncome = async (
-    amount: number,
-    title: string,
-    date: string,
-    description?: string
-  ) => {
-    const existingRecurring = transactions.find(
-      (t) => t.type === 'income' && t.date.startsWith(selectedMonth)
-    );
-
-    await StorageService.saveTransaction({
-      id: existingRecurring ? existingRecurring.id : `tx_recurring_${selectedMonth}_${Date.now()}`,
-      title: title || (lang === 'pt' ? 'Salário Mensal / Renda Recorrente' : 'Monthly Recurring Income'),
-      date: date || `${selectedMonth}-05`,
-      description: description || (lang === 'pt' ? 'Receita recorrente base para o mês todo' : 'Baseline recurring income'),
-      amount: amount,
-      category: 'Salário',
-      type: 'income',
-    });
-    setIsRecurringIncomeModalOpen(false);
-    await refreshData();
+  const handleSaveTransaction = async (tx: TransactionInput, id?: string) => {
+    const result = id ? await api.updateTransaction(id, tx) : await api.createTransaction(tx);
+    if (result.recurring) await refreshRecurring();
+    const month = tx.date.slice(0, 7);
+    if (month !== selectedMonth) setSelectedMonth(month);
+    else await refreshMonth();
+    setNotice(budgetNotice(result) ?? { kind: 'success', text: isPt ? 'Lançamento salvo.' : 'Entry saved.' });
   };
 
   const handleDeleteTransaction = async (id: string) => {
-    await StorageService.deleteTransaction(id);
-    await refreshData();
+    try {
+      await api.deleteTransaction(id);
+      await refreshMonth();
+    } catch (err) {
+      showError(err);
+    }
   };
 
-  const handleSetBudget = async (category: string, limit_amount: number) => {
-    await StorageService.setBudget(category, limit_amount);
-    await refreshData();
+  const handleTogglePaid = async (tx: Transaction) => {
+    try {
+      await api.setPaid(tx.id, !tx.paid);
+      await refreshMonth();
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  const handleSetBudget = async (category: string, limit: number) => {
+    await api.setBudget(category, limit);
+    await refreshMonth();
+    setNotice({ kind: 'success', text: isPt ? 'Limite salvo.' : 'Limit saved.' });
+  };
+
+  const handleDeleteBudget = async (category: string) => {
+    try {
+      await api.deleteBudget(category);
+      await refreshMonth();
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  const handleConfirmRecurring = async (items: { id: string; amount?: number }[]) => {
+    try {
+      const result = await api.confirmRecurring(selectedMonth, items);
+      await refreshMonth();
+      setNotice({
+        kind: 'success',
+        text: isPt
+          ? `${result.created.length} lançamento(s) recorrente(s) adicionado(s).`
+          : `${result.created.length} recurring entr${result.created.length === 1 ? 'y' : 'ies'} added.`,
+      });
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  const handleCreateRecurring = async (item: RecurringInput) => {
+    await api.createRecurring(item);
+    await Promise.all([refreshRecurring(), refreshMonth()]);
+    setNotice({
+      kind: 'success',
+      text: isPt
+        ? 'Recorrente cadastrado. Ele aparecerá como sugestão em cada mês para você confirmar.'
+        : 'Recurring item saved. It will be suggested every month.',
+    });
+  };
+
+  const handleUpdateRecurring = async (id: string, item: RecurringInput) => {
+    try {
+      await api.updateRecurring(id, item);
+      await Promise.all([refreshRecurring(), refreshMonth()]);
+    } catch (err) {
+      showError(err);
+      throw err;
+    }
+  };
+
+  const handleDeleteRecurring = async (id: string) => {
+    try {
+      await api.deleteRecurring(id);
+      await Promise.all([refreshRecurring(), refreshMonth()]);
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  const openRecurring = (type: RecurringType | null = null) => {
+    setRecurringAutoOpen(type);
+    setCurrentTab('recurring');
   };
 
   const handleOpenNew = (mode: 'voice' | 'chat' | 'manual' = 'manual') => {
@@ -132,22 +298,85 @@ export default function App() {
     setIsFormOpen(true);
   };
 
-  const handleExportCSV = () => {
-    ExportService.exportToCSV(transactions, `mozicash_relatorio_${selectedMonth}.csv`, currency, lang);
+  const handleExport = async (kind: 'csv' | 'pdf') => {
+    try {
+      if (kind === 'csv') await api.exportCSV(selectedMonth, lang);
+      else await api.exportPDF(selectedMonth, lang, currency);
+    } catch (err) {
+      showError(err);
+    }
   };
 
-  const handleExportPDF = () => {
-    ExportService.printPDFReport(summary, transactions, selectedMonth, currency, lang);
-  };
+  // ---------------------------------------------------------------- Render
+  if (!authReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#090a0f]">
+        <Loader2 className="w-6 h-6 text-cyan-400 animate-spin" />
+      </div>
+    );
+  }
 
-  const t = translations[lang];
+  if (!session) return <AuthScreen />;
+
+  if (!meta) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#090a0f] text-slate-300 text-sm px-4 text-center">
+        {notice?.kind === 'error' ? (
+          <>
+            <p className="text-rose-300 max-w-md">{notice.text}</p>
+            <button onClick={() => window.location.reload()} className="text-cyan-400 underline cursor-pointer">
+              {isPt ? 'Tentar novamente' : 'Try again'}
+            </button>
+          </>
+        ) : (
+          <Loader2 className="w-6 h-6 text-cyan-400 animate-spin" />
+        )}
+      </div>
+    );
+  }
+
+  const monthNav = (
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center gap-1">
+        <button
+          onClick={() => setSelectedMonth(shiftMonth(selectedMonth, -1))}
+          className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 cursor-pointer"
+          aria-label={isPt ? 'Mês anterior' : 'Previous month'}
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <h1 className="text-base font-bold text-white min-w-[150px] text-center">{formatMonthLabel(selectedMonth, lang)}</h1>
+        <button
+          onClick={() => setSelectedMonth(shiftMonth(selectedMonth, 1))}
+          className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 cursor-pointer"
+          aria-label={isPt ? 'Próximo mês' : 'Next month'}
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+        {loading && <Loader2 className="w-4 h-4 text-cyan-400 animate-spin ml-1" />}
+      </div>
+      {selectedMonth !== currentMonth() && (
+        <button onClick={() => setSelectedMonth(currentMonth())} className="text-xs text-cyan-400 hover:text-cyan-300 cursor-pointer">
+          {isPt ? 'Voltar ao mês atual' : 'Back to current month'}
+        </button>
+      )}
+    </div>
+  );
+
+  const noticeStyle = {
+    error: 'bg-rose-950/90 border-rose-500/40 text-rose-100',
+    warning: 'bg-amber-950/90 border-amber-500/40 text-amber-100',
+    success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-100',
+  };
 
   return (
-    <div className={`min-h-screen flex flex-col ${darkMode ? 'bg-[#090a0f] text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
-      {/* Top Header */}
+    <div className="min-h-screen flex flex-col bg-[#090a0f] text-white">
       <Header
         currentTab={currentTab}
-        setCurrentTab={setCurrentTab}
+        setCurrentTab={(tab) => {
+          if (tab === 'recurring') setRecurringAutoOpen(null);
+          setCurrentTab(tab);
+        }}
         currency={currency}
         setCurrency={setCurrency}
         lang={lang}
@@ -155,77 +384,58 @@ export default function App() {
         darkMode={darkMode}
         setDarkMode={setDarkMode}
         onOpenNewTransaction={() => handleOpenNew('manual')}
-        isBackendOnline={isBackendOnline}
+        userEmail={session.user.email ?? null}
+        onSignOut={() => supabase.auth.signOut()}
       />
 
-      {/* Main Viewport Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Initial Setup Card for Recurring Income (If income is zero or user needs to set it initially) */}
-        {summary.total_income === 0 && currentTab === 'dashboard' && (
-          <InitialIncomeSetup
-            currentIncome={summary.total_income}
-            onSaveIncome={handleSaveRecurringIncome}
-            currency={currency}
-            lang={lang}
-            selectedMonth={selectedMonth}
-          />
-        )}
+        {currentTab !== 'recurring' && monthNav}
 
-        {/* Nudge Banner for quick voice/chat inputs */}
-        <NudgeBanner
-          onOpenVoice={() => handleOpenNew('voice')}
-          onOpenChat={() => handleOpenNew('chat')}
-          lang={lang}
-        />
-
-        {/* View 1: Dashboard Overview */}
         {currentTab === 'dashboard' && (
           <div className="space-y-6">
-            <DashboardOverview
-              summary={summary}
+            {recurring.length === 0 && summary.total_income === 0 && <OnboardingCard lang={lang} onStart={openRecurring} />}
+
+            <RecurringSuggestions
+              pending={pending}
+              month={selectedMonth}
               currency={currency}
               lang={lang}
-              onEditRecurringIncome={() => setIsRecurringIncomeModalOpen(true)}
+              onConfirm={handleConfirmRecurring}
+              onManage={() => openRecurring(null)}
             />
+
+            <NudgeBanner onOpenVoice={() => handleOpenNew('voice')} onOpenChat={() => handleOpenNew('chat')} lang={lang} />
+
+            <DashboardOverview summary={summary} currency={currency} lang={lang} />
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2">
-                <AnalyticsCharts
-                  summary={summary}
-                  transactions={transactions}
-                  currency={currency}
-                  lang={lang}
-                />
+                <AnalyticsCharts summary={summary} currency={currency} lang={lang} />
               </div>
               <div className="lg:col-span-1">
-                <TipsAndObservations
-                  summary={summary}
-                  currency={currency}
-                  lang={lang}
-                  onOpenBudgets={() => setCurrentTab('budgets')}
-                />
+                <TipsAndObservations summary={summary} currency={currency} lang={lang} onOpenBudgets={() => setCurrentTab('budgets')} />
               </div>
             </div>
 
-            {/* Recent Transactions in Dashboard */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <span>{lang === 'pt' ? 'Últimos Lançamentos Registrados' : 'Recent Registered Entries'}</span>
-                </h3>
+                <h2 className="text-sm font-bold text-white">
+                  {isPt ? 'Últimos lançamentos do mês' : 'Latest entries this month'}
+                </h2>
                 <button
                   onClick={() => setCurrentTab('transactions')}
                   className="text-xs text-cyan-400 hover:text-cyan-300 font-medium cursor-pointer"
                 >
-                  {lang === 'pt' ? 'Ver Extrato Completo →' : 'View Full Ledger →'}
+                  {isPt ? 'Ver extrato completo →' : 'View full ledger →'}
                 </button>
               </div>
               <TransactionList
                 transactions={transactions.slice(0, 6)}
                 onEdit={handleEdit}
                 onDelete={handleDeleteTransaction}
-                onExportCSV={handleExportCSV}
-                onExportPDF={handleExportPDF}
+                onTogglePaid={handleTogglePaid}
+                onExportCSV={() => handleExport('csv')}
+                onExportPDF={() => handleExport('pdf')}
                 currency={currency}
                 lang={lang}
                 selectedMonth={selectedMonth}
@@ -235,14 +445,14 @@ export default function App() {
           </div>
         )}
 
-        {/* View 2: Full Transactions Ledger */}
         {currentTab === 'transactions' && (
           <TransactionList
             transactions={transactions}
             onEdit={handleEdit}
             onDelete={handleDeleteTransaction}
-            onExportCSV={handleExportCSV}
-            onExportPDF={handleExportPDF}
+            onTogglePaid={handleTogglePaid}
+            onExportCSV={() => handleExport('csv')}
+            onExportPDF={() => handleExport('pdf')}
             currency={currency}
             lang={lang}
             selectedMonth={selectedMonth}
@@ -250,45 +460,53 @@ export default function App() {
           />
         )}
 
-        {/* View 3: Budget Limits & Alerts */}
+        {currentTab === 'recurring' && (
+          <RecurringManager
+            key={recurringAutoOpen ?? 'none'}
+            items={recurring}
+            meta={meta}
+            currency={currency}
+            lang={lang}
+            autoOpenType={recurringAutoOpen}
+            onCreate={handleCreateRecurring}
+            onUpdate={handleUpdateRecurring}
+            onDelete={handleDeleteRecurring}
+          />
+        )}
+
         {currentTab === 'budgets' && (
           <BudgetAlerts
             summary={summary}
             budgets={budgets}
-            onSetBudget={handleSetBudget}
+            meta={meta}
             currency={currency}
             lang={lang}
+            onSetBudget={handleSetBudget}
+            onDeleteBudget={handleDeleteBudget}
           />
         )}
 
-        {/* View 4: AI Insights & Savings Strategy */}
         {currentTab === 'insights' && (
-          <AiInsightsModal
-            summary={summary}
-            transactions={transactions}
-            currency={currency}
-            lang={lang}
-          />
+          <AiInsightsModal month={selectedMonth} dataVersion={dataVersion} currency={currency} lang={lang} />
         )}
       </main>
 
-      {/* Footer */}
       <footer className="border-t border-white/5 py-6 px-4 mt-auto text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-300">MoziCash</span>
-            <span>·</span>
-            <span>{t.tagline}</span>
-            <span>·</span>
-            <span>Python SQLite Backend</span>
-          </div>
-          <div>
-            <span>© {new Date().getFullYear()} MoziCash · {lang === 'pt' ? 'Controle Financeiro de Alta Performance' : 'High Performance Financial Control'}</span>
-          </div>
-        </div>
+        <span className="font-bold text-slate-300">MoziCash</span> · {t.tagline}
       </footer>
 
-      {/* Input Modal for Daily Transactions (Voice, Chat, Manual) */}
+      {notice && (
+        <div
+          role={notice.kind === 'error' ? 'alert' : 'status'}
+          className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-2rem)] max-w-md px-4 py-3 rounded-xl border shadow-2xl text-sm flex items-start gap-3 ${noticeStyle[notice.kind]}`}
+        >
+          <span className="flex-1">{notice.text}</span>
+          <button onClick={() => setNotice(null)} aria-label={isPt ? 'Fechar aviso' : 'Dismiss'} className="cursor-pointer opacity-70 hover:opacity-100">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       <TransactionFormModal
         isOpen={isFormOpen}
         onClose={() => {
@@ -298,23 +516,10 @@ export default function App() {
         onSave={handleSaveTransaction}
         initialTransaction={editingTransaction}
         initialMode={formMode}
+        meta={meta}
         currency={currency}
         lang={lang}
-        onOpenRecurringIncomeSetup={() => setIsRecurringIncomeModalOpen(true)}
       />
-
-      {/* Dedicated Modal for Setting / Updating Recurring Monthly Income */}
-      {isRecurringIncomeModalOpen && (
-        <InitialIncomeSetup
-          currentIncome={summary.total_income}
-          onSaveIncome={handleSaveRecurringIncome}
-          currency={currency}
-          lang={lang}
-          selectedMonth={selectedMonth}
-          isModal={true}
-          onClose={() => setIsRecurringIncomeModalOpen(false)}
-        />
-      )}
     </div>
   );
 }

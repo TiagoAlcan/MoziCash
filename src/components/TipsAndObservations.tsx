@@ -44,8 +44,9 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
     }
   }
 
-  const currentDay = Math.max(1, new Date().getDate());
-  const dailySpendAverage = summary.total_variable / currentDay;
+  // Dias decorridos do mês selecionado (mês passado = todos; mês atual = até hoje) — calculado no backend
+  const currentDay = summary.elapsed_days;
+  const dailySpendAverage = summary.daily_variable_average;
 
   // Briefing 1: Regra 50-30-20
   const item1: DetailModalData = {
@@ -73,7 +74,7 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
     },
     metric2: {
       label: isPt ? 'Taxa Poupada' : 'Saved Ratio',
-      value: `${summary.savings_rate.toFixed(1)}%`,
+      value: summary.savings_rate === null ? '—' : `${summary.savings_rate.toFixed(1)}%`,
     },
     recommendation:
       fixedRatio <= 50
@@ -105,8 +106,8 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
           lang
         )}, adding up to ${formatCurrency(summary.total_variable, currency, lang)} in variable purchases so far.`,
     metric1: {
-      label: isPt ? 'Total Variável' : 'Total Variable',
-      value: formatCurrency(summary.total_variable, currency, lang),
+      label: isPt ? 'Projeção variáveis no mês' : 'Projected variable (month)',
+      value: formatCurrency(summary.projected_variable, currency, lang),
     },
     metric2: {
       label: isPt ? 'Dias Analisados' : 'Days Evaluated',
