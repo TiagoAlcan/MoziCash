@@ -1,12 +1,90 @@
 @import "tailwindcss";
 
+/* =====================================================================
+   Tema (escuro = padrão, claro = html sem a classe .dark)
+
+   Cores semânticas usadas pelos componentes:
+     bg-app      fundo da página        bg-surface  cartões e modais
+     bg-sunken   faixas/cabeçalhos      text-fg     texto principal
+     *-ink/NN    películas neutras (bordas, hover, divisórias): branco no
+                 escuro, grafite no claro — ex.: border-ink/10, bg-ink/5
+   ===================================================================== */
+@theme {
+  --color-app: var(--mz-app);
+  --color-surface: var(--mz-surface);
+  --color-sunken: var(--mz-sunken);
+  --color-fg: var(--mz-fg);
+  --color-ink: var(--mz-ink);
+}
+
+:root {
+  --mz-app: #f4f6fa;
+  --mz-surface: #ffffff;
+  --mz-sunken: #eef1f6;
+  --mz-fg: #0f172a;
+  --mz-ink: #0f172a;
+  --mz-grid: rgba(15, 23, 42, 0.08);
+  --mz-scroll: rgba(15, 23, 42, 0.2);
+  color-scheme: light;
+}
+
+:root.dark {
+  --mz-app: #090a0f;
+  --mz-surface: #12141c;
+  --mz-sunken: #0c0e14;
+  --mz-fg: #ffffff;
+  --mz-ink: #ffffff;
+  --mz-grid: rgba(255, 255, 255, 0.06);
+  --mz-scroll: rgba(255, 255, 255, 0.15);
+  color-scheme: dark;
+}
+
+/* No tema claro, os tons claros de texto (slate-100…500 e acentos 200…400),
+   pensados para fundo escuro, são trocados por tons escuros com contraste
+   WCAG AA sobre fundo branco. Os pares 100/950 são invertidos para que os
+   avisos (toasts) e faixas coloridas fiquem claros com texto escuro. */
+:root:not(.dark) {
+  --color-slate-100: #0f172a;
+  --color-slate-200: #1e293b;
+  --color-slate-300: #334155;
+  --color-slate-400: #475569;
+  --color-slate-500: #5b6474;
+
+  --color-cyan-200: #155e75;
+  --color-cyan-300: #0e7490;
+  --color-cyan-400: #0e7490;
+  --color-cyan-950: #cffafe;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0369a1;
+  --color-emerald-100: #064e3b;
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #047857;
+  --color-emerald-950: #d1fae5;
+  --color-orange-200: #9a3412;
+  --color-orange-300: #c2410c;
+  --color-orange-400: #c2410c;
+  --color-amber-100: #78350f;
+  --color-amber-200: #92400e;
+  --color-amber-300: #b45309;
+  --color-amber-400: #b45309;
+  --color-amber-950: #fef3c7;
+  --color-rose-100: #881337;
+  --color-rose-200: #9f1239;
+  --color-rose-300: #be123c;
+  --color-rose-400: #be123c;
+  --color-rose-950: #ffe4e6;
+  --color-indigo-300: #4338ca;
+  --color-indigo-400: #4338ca;
+  --color-blue-400: #1d4ed8;
+}
+
 @layer base {
   * {
-    border-color: rgba(255, 255, 255, 0.08);
+    border-color: color-mix(in oklab, var(--mz-ink) 8%, transparent);
   }
 }
 
-/* Custom dark scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -15,11 +93,8 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--mz-scroll);
   border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
 }
 
 .tabular-nums {

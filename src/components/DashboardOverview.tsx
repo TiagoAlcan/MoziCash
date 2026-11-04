@@ -1,158 +1,116 @@
 import React from 'react';
-import { FinancialSummary, CurrencyCode, LanguageCode } from '../types/financial.ts';
+import type { FinancialSummary, CurrencyCode, LanguageCode } from '../types/financial.ts';
 import { formatCurrency } from '../services/i18n.ts';
-import { ArrowDownRight, ArrowUpRight, Wallet, Lock, ShoppingBag, PiggyBank } from 'lucide-react';
+import { ArrowUpRight, Wallet, Lock, ShoppingBag, PiggyBank, Unlock, TrendingUp } from 'lucide-react';
 
 interface DashboardOverviewProps {
   summary: FinancialSummary;
   currency: CurrencyCode;
   lang: LanguageCode;
-  onEditRecurringIncome?: () => void;
 }
 
-export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
-  summary,
-  currency,
-  lang,
-  onEditRecurringIncome,
-}) => {
+interface Card {
+  label: string;
+  value: string;
+  hint: string;
+  icon: React.ElementType;
+  tone: string;
+  iconBg: string;
+}
+
+export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ summary, currency, lang }) => {
   const isPt = lang === 'pt';
+  const M = (v: number) => formatCurrency(v, currency, lang);
+  const pctOfIncome = (v: number) =>
+    summary.total_income > 0 ? `${((v / summary.total_income) * 100).toFixed(0)}% ${isPt ? 'da receita' : 'of income'}` : '—';
+  const rate = summary.savings_rate;
+  const isCurrent = summary.elapsed_days > 0 && summary.elapsed_days < summary.days_in_month;
+
+  const cards: Card[] = [
+    {
+      label: isPt ? 'Receitas do mês' : 'Monthly income',
+      value: M(summary.total_income),
+      hint: isPt ? 'Tudo que entrou' : 'Everything received',
+      icon: ArrowUpRight,
+      tone: 'text-emerald-400',
+      iconBg: 'bg-emerald-500/10 text-emerald-400',
+    },
+    {
+      label: isPt ? 'Gastos fixos' : 'Fixed expenses',
+      value: M(summary.total_fixed),
+      hint:
+        summary.total_fixed_pending > 0
+          ? `${M(summary.total_fixed_pending)} ${isPt ? 'a pagar' : 'pending'}`
+          : pctOfIncome(summary.total_fixed),
+      icon: Lock,
+      tone: 'text-orange-400',
+      iconBg: 'bg-orange-500/10 text-orange-400',
+    },
+    {
+      label: isPt ? 'Saldo livre' : 'Free cash',
+      value: M(summary.free_cash),
+      hint: isPt ? 'Receitas − fixos' : 'Income − fixed',
+      icon: Unlock,
+      tone: summary.free_cash >= 0 ? 'text-cyan-300' : 'text-rose-400',
+      iconBg: 'bg-cyan-500/10 text-cyan-400',
+    },
+    {
+      label: isPt ? 'Gastos variáveis' : 'Variable expenses',
+      value: M(summary.total_variable),
+      hint: `${M(summary.daily_variable_average)}/${isPt ? 'dia' : 'day'}`,
+      icon: ShoppingBag,
+      tone: 'text-sky-400',
+      iconBg: 'bg-sky-500/10 text-sky-400',
+    },
+    {
+      label: isPt ? 'Saldo do mês' : 'Net balance',
+      value: M(summary.net_balance),
+      hint: isCurrent
+        ? `${isPt ? 'Projeção:' : 'Projected:'} ${M(summary.projected_balance)}`
+        : isPt
+          ? 'Receitas − despesas'
+          : 'Income − expenses',
+      icon: isCurrent ? TrendingUp : Wallet,
+      tone: summary.net_balance >= 0 ? 'text-fg' : 'text-rose-400',
+      iconBg: summary.net_balance >= 0 ? 'bg-cyan-500/10 text-cyan-400' : 'bg-rose-500/10 text-rose-400',
+    },
+    {
+      label: isPt ? 'Taxa de poupança' : 'Savings rate',
+      value: rate === null ? '—' : `${rate.toFixed(1)}%`,
+      hint:
+        rate === null
+          ? isPt
+            ? 'Cadastre a receita'
+            : 'Add your income'
+          : rate >= 20
+            ? isPt
+              ? 'Meta de 20% atingida'
+              : '20% goal reached'
+            : isPt
+              ? 'Meta recomendada: 20%'
+              : 'Target: 20%',
+      icon: PiggyBank,
+      tone: rate === null ? 'text-slate-400' : rate < 0 ? 'text-rose-400' : 'text-emerald-400',
+      iconBg: 'bg-emerald-500/10 text-emerald-400',
+    },
+  ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-      {/* 1. Receita Mensal */}
-      <div className="col-span-1 rounded-xl border border-white/10 bg-[#12141c] p-4 flex flex-col justify-between group hover:border-cyan-500/30 transition-colors">
-        <div className="flex items-center justify-between text-slate-400 mb-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider">
-            {isPt ? 'Receita do Mês' : 'Monthly Income'}
-          </span>
-          <div className="flex items-center gap-1">
-            {onEditRecurringIncome && (
-              <button
-                type="button"
-                onClick={onEditRecurringIncome}
-                className="text-[10px] text-cyan-400 hover:text-cyan-300 font-bold bg-cyan-500/10 px-1.5 py-0.5 rounded cursor-pointer transition-colors"
-                title={isPt ? 'Ajustar receita recorrente do mês' : 'Adjust recurring income'}
-              >
-                {summary.total_income > 0 ? (isPt ? 'Ajustar' : 'Edit') : (isPt ? '+ Definir' : '+ Set')}
-              </button>
-            )}
-            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400">
-              <ArrowUpRight className="w-4 h-4" />
+    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
+      {cards.map(({ label, value, hint, icon: Icon, tone, iconBg }) => (
+        <div key={label} className="rounded-xl border border-ink/10 bg-surface p-4 flex flex-col justify-between min-w-0">
+          <div className="flex items-center justify-between text-slate-400 mb-2 gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider truncate">{label}</span>
+            <div className={`p-1.5 rounded-lg shrink-0 ${iconBg}`}>
+              <Icon className="w-4 h-4" />
             </div>
           </div>
-        </div>
-        <div>
-          <div className="text-lg sm:text-2xl font-bold font-mono tracking-tight text-emerald-400 tabular-nums">
-            {formatCurrency(summary.total_income, currency, lang)}
-          </div>
-          <span className="text-[11px] text-slate-500 mt-1 block">
-            {isPt ? 'Disponível no mês' : 'Available for month'}
-          </span>
-        </div>
-      </div>
-
-      {/* 2. Gastos Fixos */}
-      <div className="col-span-1 rounded-xl border border-white/10 bg-[#12141c] p-4 flex flex-col justify-between">
-        <div className="flex items-center justify-between text-slate-400 mb-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider">
-            {isPt ? 'Gastos Fixos' : 'Fixed Expenses'}
-          </span>
-          <div className="p-1.5 rounded-lg bg-orange-500/10 text-orange-400">
-            <Lock className="w-4 h-4" />
+          <div className="min-w-0">
+            <div className={`text-base sm:text-xl font-bold font-mono tracking-tight tabular-nums truncate ${tone}`}>{value}</div>
+            <span className="text-[11px] text-slate-500 mt-1 block truncate">{hint}</span>
           </div>
         </div>
-        <div>
-          <div className="text-lg sm:text-2xl font-bold font-mono tracking-tight text-orange-400 tabular-nums">
-            {formatCurrency(summary.total_fixed, currency, lang)}
-          </div>
-          <span className="text-[11px] text-slate-500 mt-1 block">
-            {summary.total_income > 0
-              ? `${((summary.total_fixed / summary.total_income) * 100).toFixed(0)}% ${isPt ? 'da renda' : 'of income'}`
-              : isPt
-              ? 'Comprometido'
-              : 'Committed'}
-          </span>
-        </div>
-      </div>
-
-      {/* 3. Gastos Variáveis */}
-      <div className="col-span-1 rounded-xl border border-white/10 bg-[#12141c] p-4 flex flex-col justify-between">
-        <div className="flex items-center justify-between text-slate-400 mb-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider">
-            {isPt ? 'Gastos Variáveis' : 'Variable Expenses'}
-          </span>
-          <div className="p-1.5 rounded-lg bg-sky-500/10 text-sky-400">
-            <ShoppingBag className="w-4 h-4" />
-          </div>
-        </div>
-        <div>
-          <div className="text-lg sm:text-2xl font-bold font-mono tracking-tight text-sky-400 tabular-nums">
-            {formatCurrency(summary.total_variable, currency, lang)}
-          </div>
-          <span className="text-[11px] text-slate-500 mt-1 block">
-            {summary.total_income > 0
-              ? `${((summary.total_variable / summary.total_income) * 100).toFixed(0)}% ${isPt ? 'da renda' : 'of income'}`
-              : isPt
-              ? 'Dia a dia'
-              : 'Lifestyle'}
-          </span>
-        </div>
-      </div>
-
-      {/* 4. Saldo Líquido */}
-      <div className="col-span-1 rounded-xl border border-white/10 bg-[#12141c] p-4 flex flex-col justify-between">
-        <div className="flex items-center justify-between text-slate-400 mb-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider">
-            {isPt ? 'Saldo Líquido' : 'Net Balance'}
-          </span>
-          <div
-            className={`p-1.5 rounded-lg ${
-              summary.net_balance >= 0 ? 'bg-cyan-500/10 text-cyan-400' : 'bg-rose-500/10 text-rose-400'
-            }`}
-          >
-            <Wallet className="w-4 h-4" />
-          </div>
-        </div>
-        <div>
-          <div
-            className={`text-lg sm:text-2xl font-bold font-mono tracking-tight tabular-nums ${
-              summary.net_balance >= 0 ? 'text-white' : 'text-rose-400'
-            }`}
-          >
-            {formatCurrency(summary.net_balance, currency, lang)}
-          </div>
-          <span className="text-[11px] text-slate-500 mt-1 block">
-            {isPt ? 'Disponível em caixa' : 'Available cash'}
-          </span>
-        </div>
-      </div>
-
-      {/* 5. Taxa de Poupança */}
-      <div className="col-span-2 lg:col-span-1 rounded-xl border border-white/10 bg-[#12141c] p-4 flex flex-col justify-between">
-        <div className="flex items-center justify-between text-slate-400 mb-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider">
-            {isPt ? 'Taxa de Poupança' : 'Savings Rate'}
-          </span>
-          <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400">
-            <PiggyBank className="w-4 h-4" />
-          </div>
-        </div>
-        <div>
-          <div className="text-lg sm:text-2xl font-bold font-mono tracking-tight text-emerald-400 tabular-nums">
-            {summary.savings_rate.toFixed(1)}%
-          </div>
-          <span className="text-[11px] text-slate-500 mt-1 block">
-            {summary.savings_rate >= 20
-              ? isPt
-                ? 'Meta de 20% atingida'
-                : '20% target reached'
-              : isPt
-              ? 'Meta recomendada: 20%'
-              : 'Target: 20%'}
-          </span>
-        </div>
-      </div>
+      ))}
     </div>
   );
 };

@@ -59,7 +59,7 @@ export const NudgeBanner: React.FC<NudgeBannerProps> = ({ onOpenVoice, onOpenCha
   const activeNudge = nudges[currentIndex];
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-cyan-500/30 bg-gradient-to-r from-cyan-950/40 via-[#121624] to-[#0d101a] p-4 sm:p-5 shadow-lg shadow-cyan-950/20">
+    <div className="relative overflow-hidden rounded-xl border border-cyan-500/30 bg-gradient-to-r from-cyan-950/40 via-surface to-sunken p-4 sm:p-5 shadow-lg shadow-cyan-950/20">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
           <div className="p-2.5 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 shrink-0 mt-0.5">

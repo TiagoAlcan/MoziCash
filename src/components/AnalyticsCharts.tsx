@@ -1,18 +1,16 @@
 import React, { useState } from 'react';
-import { FinancialSummary, Transaction, CurrencyCode, LanguageCode } from '../types/financial.ts';
+import type { FinancialSummary, CurrencyCode, LanguageCode } from '../types/financial.ts';
 import { formatCurrency } from '../services/i18n.ts';
 import { BarChart3, PieChart as PieIcon, LineChart } from 'lucide-react';
 
 interface AnalyticsChartsProps {
   summary: FinancialSummary;
-  transactions: Transaction[];
   currency: CurrencyCode;
   lang: LanguageCode;
 }
 
 export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
   summary,
-  transactions,
   currency,
   lang,
 }) => {
@@ -81,28 +79,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
   });
 
   // --- Timeline Chart Math (Day-by-Day cumulative) ---
-  const daysInMonth = 31;
-  const dailyIncome: number[] = new Array(daysInMonth).fill(0);
-  const dailyExpense: number[] = new Array(daysInMonth).fill(0);
-
-  transactions.forEach((t) => {
-    const day = parseInt(t.date.split('-')[2] || '1', 10);
-    const dayIdx = Math.min(Math.max(day - 1, 0), daysInMonth - 1);
-    if (t.type === 'income') {
-      dailyIncome[dayIdx] += t.amount;
-    } else {
-      dailyExpense[dayIdx] += t.amount;
-    }
-  });
-
-  // Accumulate
-  let accInc = 0;
-  let accExp = 0;
-  const cumulativePoints = Array.from({ length: daysInMonth }).map((_, i) => {
-    accInc += dailyIncome[i];
-    accExp += dailyExpense[i];
-    return { day: i + 1, income: accInc, expense: accExp };
-  });
+  // Série diária acumulada calculada pelo backend (somente o mês selecionado, nº real de dias)
+  const daysInMonth = Math.max(summary.days_in_month, 2);
+  const cumulativePoints = Array.from({ length: daysInMonth }).map((_, i) => ({
+    day: i + 1,
+    income: summary.daily.income[i] ?? 0,
+    expense: summary.daily.expense[i] ?? 0,
+  }));
 
   const maxVal = Math.max(summary.total_income, summary.total_expenses, 1000);
   const chartHeight = 160;
@@ -122,11 +105,11 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
   const expenseAreaPath = `${expenseLinePath} L ${getX(daysInMonth)} ${chartHeight - 15} L 20 ${chartHeight - 15} Z`;
 
   return (
-    <div className="rounded-xl border border-white/10 bg-[#12141c] p-4 sm:p-5">
+    <div className="rounded-xl border border-ink/10 bg-surface p-4 sm:p-5">
       {/* Header with Switcher */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h3 className="text-sm font-bold tracking-tight text-white flex items-center gap-2">
+          <h3 className="text-sm font-bold tracking-tight text-fg flex items-center gap-2">
             <BarChart3 className="w-4 h-4 text-cyan-400" />
             <span>{isPt ? 'Análise Visual de Saldos & Despesas' : 'Balance & Expense Visual Analytics'}</span>
           </h3>
@@ -136,13 +119,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
         </div>
 
         {/* Chart View Toggle */}
-        <div className="flex items-center gap-1 p-1 bg-white/5 rounded-lg border border-white/5 self-stretch sm:self-auto justify-center">
+        <div className="flex items-center gap-1 p-1 bg-ink/5 rounded-lg border border-ink/5 self-stretch sm:self-auto justify-center">
           <button
             onClick={() => setActiveChart('timeline')}
             className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
               activeChart === 'timeline'
                 ? 'bg-cyan-500 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-400 hover:text-fg'
             }`}
           >
             <LineChart className="w-3.5 h-3.5" />
@@ -153,7 +136,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
             className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
               activeChart === 'donut'
                 ? 'bg-cyan-500 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-400 hover:text-fg'
             }`}
           >
             <PieIcon className="w-3.5 h-3.5" />
@@ -177,7 +160,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
               </span>
             </div>
             <span className="font-mono text-slate-500">
-              {isPt ? 'Dias 1 a 31' : 'Days 1 to 31'}
+              {isPt ? `Dias 1 a ${summary.days_in_month}` : `Days 1 to ${summary.days_in_month}`}
             </span>
           </div>
 
@@ -200,7 +183,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                       y1={y}
                       x2={chartWidth - 20}
                       y2={y}
-                      stroke="rgba(255,255,255,0.06)"
+                      stroke="var(--mz-grid)"
                       strokeDasharray="4 4"
                     />
                   </g>
@@ -238,7 +221,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                     cy={getY(summary.total_income)}
                     r="4"
                     fill="#10b981"
-                    stroke="#090a0f"
+                    stroke="var(--mz-app)"
                     strokeWidth="2"
                   />
                   <circle
@@ -246,7 +229,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                     cy={getY(summary.total_expenses)}
                     r="4"
                     fill="#f43f5e"
-                    stroke="#090a0f"
+                    stroke="var(--mz-app)"
                     strokeWidth="2"
                   />
                 </>
@@ -277,7 +260,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
               <span className="text-[11px] font-semibold text-slate-400 uppercase">
                 {hoveredCategory || (isPt ? 'Total Gastos' : 'Total Spent')}
               </span>
-              <span className="text-base sm:text-lg font-bold font-mono text-white tabular-nums">
+              <span className="text-base sm:text-lg font-bold font-mono text-fg tabular-nums">
                 {hoveredCategory
                   ? formatCurrency(summary.category_breakdown[hoveredCategory] || 0, currency, lang)
                   : formatCurrency(summary.total_expenses, currency, lang)}
@@ -298,7 +281,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                   onMouseEnter={() => setHoveredCategory(seg.category)}
                   onMouseLeave={() => setHoveredCategory(null)}
                   className={`flex items-center justify-between text-xs p-1.5 rounded transition-colors cursor-pointer ${
-                    hoveredCategory === seg.category ? 'bg-white/10' : 'hover:bg-white/5'
+                    hoveredCategory === seg.category ? 'bg-ink/10' : 'hover:bg-ink/5'
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -319,7 +302,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
       )}
 
       {/* Proportional Balance Bar */}
-      <div className="mt-4 pt-4 border-t border-white/5">
+      <div className="mt-4 pt-4 border-t border-ink/5">
         <div className="flex items-center justify-between text-xs mb-1.5">
           <span className="text-slate-400 font-medium">
             {isPt ? 'Composição da Receita' : 'Income Composition'}
@@ -328,7 +311,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
             {isPt ? '100% da Receita' : '100% Income'} ({formatCurrency(summary.total_income, currency, lang)})
           </span>
         </div>
-        <div className="h-3 w-full bg-white/5 rounded-full overflow-hidden flex">
+        <div className="h-3 w-full bg-ink/5 rounded-full overflow-hidden flex">
           {summary.total_income > 0 ? (
             <>
               {/* Fixed */}
@@ -363,7 +346,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
               />
             </>
           ) : (
-            <div className="w-full bg-white/10" />
+            <div className="w-full bg-ink/10" />
           )}
         </div>
         <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1.5">
@@ -374,7 +357,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
             ● {isPt ? 'Variáveis' : 'Variable'}: {summary.total_income > 0 ? ((summary.total_variable / summary.total_income) * 100).toFixed(0) : 0}%
           </span>
           <span className="text-emerald-400">
-            ● {isPt ? 'Poupança Livre' : 'Free Savings'}: {summary.savings_rate.toFixed(0)}%
+            ● {isPt ? 'Poupança Livre' : 'Free Savings'}: {(summary.savings_rate ?? 0).toFixed(0)}%
           </span>
         </div>
       </div>
