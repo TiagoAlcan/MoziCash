@@ -1,0 +1,50 @@
+"""Configuração lida de variáveis de ambiente (arquivo .env na raiz do projeto)."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+load_dotenv(ROOT_DIR / ".env")
+
+
+def _env(*names: str, default: str = "") -> str:
+    """Primeiro valor não vazio entre as variáveis informadas, ignorando placeholders do .env.example."""
+    for name in names:
+        value = os.getenv(name, "").strip()
+        if value and not value.startswith(("MY_", "cole-")) and "SEU-PROJETO" not in value:
+            return value
+    return default
+
+
+@dataclass(frozen=True)
+class Settings:
+    supabase_url: str = field(default_factory=lambda: _env("SUPABASE_URL", "VITE_SUPABASE_URL").rstrip("/"))
+    supabase_anon_key: str = field(default_factory=lambda: _env("SUPABASE_ANON_KEY", "VITE_SUPABASE_ANON_KEY"))
+    gemini_api_key: str = field(default_factory=lambda: _env("GEMINI_API_KEY"))
+    gemini_model: str = field(default_factory=lambda: _env("GEMINI_MODEL", default="gemini-flash-latest"))
+    ai_timeout_seconds: float = field(default_factory=lambda: float(_env("AI_TIMEOUT_SECONDS", default="10")))
+    cors_origins: tuple[str, ...] = field(
+        default_factory=lambda: tuple(
+            o.strip() for o in _env("CORS_ORIGINS", default="http://localhost:5173").split(",") if o.strip()
+        )
+    )
+    dist_dir: Path = ROOT_DIR / "dist"
+
+    @property
+    def supabase_configured(self) -> bool:
+        return bool(self.supabase_url and self.supabase_anon_key)
+
+    @property
+    def ai_enabled(self) -> bool:
+        return bool(self.gemini_api_key)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
