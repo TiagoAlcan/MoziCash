@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Loader2, LogIn, UserPlus, AlertCircle, Check } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase.ts';
+import { Wordmark } from './Wordmark.tsx';
 
 export const AuthScreen: React.FC = () => {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
@@ -45,21 +46,17 @@ export const AuthScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-app">
-      <div className="w-full max-w-sm rounded-2xl border border-ink/10 bg-surface p-6 shadow-2xl space-y-5">
-        <div className="flex items-center gap-2">
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-white">
-            M
-          </div>
-          <div>
-            <div className="text-lg font-bold text-fg">
-              Mozi<span className="text-cyan-400">Cash</span>
-            </div>
-            <div className="text-xs text-slate-400">Gestão financeira inteligente</div>
-          </div>
+      <div className="w-full max-w-sm rounded-2xl border border-ink/10 bg-surface p-6 sm:p-8 space-y-6">
+        <div className="space-y-3">
+          <Wordmark />
+          <p className="text-2xl font-bold tracking-[-0.02em] text-fg leading-tight">
+            Saiba, em qualquer dia do mês, quanto ainda pode gastar.
+          </p>
+          <p className="text-sm text-slate-400">Registre um gasto em segundos, por voz ou por texto.</p>
         </div>
 
         {!isSupabaseConfigured ? (
-          <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs leading-relaxed">
+          <div className="p-3 rounded-lg bg-warn-500/10 border border-warn-500/30 text-warn-200 text-xs leading-relaxed">
             O Supabase ainda não foi configurado. Preencha <code>VITE_SUPABASE_URL</code> e{' '}
             <code>VITE_SUPABASE_ANON_KEY</code> no arquivo <code>.env</code> e reinicie o <code>npm run dev</code>.
             Veja <code>docs/05-guia-de-configuracao.md</code>.
@@ -75,8 +72,8 @@ export const AuthScreen: React.FC = () => {
                     setMode(m);
                     setError(null);
                   }}
-                  className={`py-1.5 text-xs font-semibold rounded-md cursor-pointer ${
-                    mode === m ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:text-fg'
+                  className={`py-2 text-sm font-semibold rounded-md cursor-pointer ${
+                    mode === m ? 'bg-surface text-fg shadow-sm' : 'text-slate-400 hover:text-fg'
                   }`}
                 >
                   {m === 'login' ? 'Entrar' : 'Criar conta'}
@@ -85,13 +82,13 @@ export const AuthScreen: React.FC = () => {
             </div>
 
             {error && (
-              <div className="p-3 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex gap-2">
+              <div className="p-3 rounded-lg bg-danger-500/15 border border-danger-500/30 text-danger-300 text-xs flex gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
             {info && (
-              <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex gap-2">
+              <div className="p-3 rounded-lg bg-income-500/15 border border-income-500/30 text-income-300 text-xs flex gap-2">
                 <Check className="w-4 h-4 shrink-0" />
                 <span>{info}</span>
               </div>
@@ -99,7 +96,7 @@ export const AuthScreen: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="space-y-3">
               <div>
-                <label htmlFor="auth-email" className="block text-xs font-medium text-slate-300 mb-1">
+                <label htmlFor="auth-email" className="block text-sm font-medium text-slate-300 mb-1.5">
                   E-mail
                 </label>
                 <input
@@ -109,11 +106,11 @@ export const AuthScreen: React.FC = () => {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-app border border-ink/10 rounded-lg px-3 py-2.5 text-base text-fg focus:outline-none focus:border-accent-500"
                 />
               </div>
               <div>
-                <label htmlFor="auth-password" className="block text-xs font-medium text-slate-300 mb-1">
+                <label htmlFor="auth-password" className="block text-sm font-medium text-slate-300 mb-1.5">
                   Senha
                 </label>
                 <input
@@ -124,13 +121,13 @@ export const AuthScreen: React.FC = () => {
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-app border border-ink/10 rounded-lg px-3 py-2.5 text-base text-fg focus:outline-none focus:border-accent-500"
                 />
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {loading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

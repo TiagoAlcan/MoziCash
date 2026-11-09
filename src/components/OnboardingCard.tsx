@@ -1,5 +1,4 @@
 import React from 'react';
-import { Wallet, Repeat, ArrowRight } from 'lucide-react';
 import type { LanguageCode, RecurringType } from '../types/financial.ts';
 
 interface Props {
@@ -10,45 +9,50 @@ interface Props {
 /** Exibido enquanto o usuário não cadastrou nenhum item recorrente. */
 export const OnboardingCard: React.FC<Props> = ({ lang, onStart }) => {
   const isPt = lang === 'pt';
+  const steps = [
+    {
+      type: 'income' as const,
+      dot: 'bg-income-500',
+      title: isPt ? 'Sua receita mensal' : 'Your monthly income',
+      body: isPt ? 'Salário, pró-labore, aluguel recebido.' : 'Salary, owner’s draw, rent received.',
+      action: isPt ? 'Cadastrar receita' : 'Add income',
+    },
+    {
+      type: 'fixed' as const,
+      dot: 'bg-fixed-500',
+      title: isPt ? 'Seus gastos fixos' : 'Your fixed expenses',
+      body: isPt ? 'Aluguel, internet, plano de saúde, assinaturas.' : 'Rent, internet, health plan, subscriptions.',
+      action: isPt ? 'Cadastrar gasto fixo' : 'Add fixed expense',
+    },
+  ];
+
   return (
-    <div className="rounded-2xl border border-cyan-500/30 bg-gradient-to-b from-surface via-surface to-sunken p-5 sm:p-6">
-      <div className="flex items-start gap-3">
-        <div className="p-3 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white shrink-0">
-          <Wallet className="w-6 h-6" />
-        </div>
-        <div>
-          <h2 className="text-lg font-extrabold text-fg tracking-tight">
-            {isPt ? 'Comece pelo que se repete todo mês' : 'Start with what repeats every month'}
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed max-w-2xl">
-            {isPt
-              ? 'Cadastre uma única vez sua receita mensal (salário, pró-labore) e seus gastos fixos (aluguel, internet, plano de saúde, assinaturas). Todo mês o MoziCash sugere esses lançamentos e você só confirma — sem digitar tudo de novo.'
-              : 'Register your monthly income and fixed expenses once. Every month MoziCash suggests them and you just confirm.'}
-          </p>
-        </div>
+    <section className="rounded-xl border border-ink/10 bg-surface p-5 sm:p-6">
+      <h2 className="text-xl font-bold text-fg tracking-tight">
+        {isPt ? 'Comece pelo que se repete todo mês' : 'Start with what repeats every month'}
+      </h2>
+      <p className="text-sm text-slate-400 mt-1 max-w-2xl leading-relaxed">
+        {isPt
+          ? 'Cadastre uma vez. Todo mês o MoziCash sugere esses lançamentos e você só confirma.'
+          : 'Add them once. Every month MoziCash suggests them and you just confirm.'}
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 mt-5">
+        {steps.map((s) => (
+          <div key={s.type} className="flex flex-col items-start gap-2 border-t border-ink/10 pt-4">
+            <h3 className="flex items-center gap-2 font-semibold text-fg">
+              <span className={`w-2.5 h-2.5 rounded-full ${s.dot}`} />
+              {s.title}
+            </h3>
+            <p className="text-sm text-slate-400">{s.body}</p>
+            <button
+              onClick={() => onStart(s.type)}
+              className="mt-1 px-3.5 py-2 rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold cursor-pointer"
+            >
+              {s.action}
+            </button>
+          </div>
+        ))}
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
-        <button
-          onClick={() => onStart('income')}
-          className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-200 text-sm font-semibold cursor-pointer"
-        >
-          <span className="flex items-center gap-2">
-            <Repeat className="w-4 h-4" />
-            {isPt ? 'Cadastrar receita recorrente' : 'Add recurring income'}
-          </span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-        <button
-          onClick={() => onStart('fixed')}
-          className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-200 text-sm font-semibold cursor-pointer"
-        >
-          <span className="flex items-center gap-2">
-            <Repeat className="w-4 h-4" />
-            {isPt ? 'Cadastrar gasto fixo recorrente' : 'Add recurring fixed expense'}
-          </span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
-    </div>
+    </section>
   );
 };

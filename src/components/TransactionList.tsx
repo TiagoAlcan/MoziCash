@@ -71,7 +71,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
       <div className="p-4 sm:p-5 border-b border-ink/10 space-y-3">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-bold text-fg tracking-tight">
+            <h3 className="text-lg font-bold tracking-tight text-fg tracking-tight">
               {t.navTransactions}
             </h3>
             <span className="text-xs text-slate-400">
@@ -86,7 +86,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
               className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-ink/5 hover:bg-ink/10 text-slate-300 border border-ink/10 text-xs font-semibold transition-colors cursor-pointer"
               title={t.exportCSV}
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+              <FileSpreadsheet className="w-3.5 h-3.5 text-income-400" />
               <span>CSV</span>
             </button>
             <button
@@ -94,7 +94,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
               className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-ink/5 hover:bg-ink/10 text-slate-300 border border-ink/10 text-xs font-semibold transition-colors cursor-pointer"
               title={t.exportPDF}
             >
-              <Printer className="w-3.5 h-3.5 text-cyan-400" />
+              <Printer className="w-3.5 h-3.5 text-accent-400" />
               <span>PDF</span>
             </button>
           </div>
@@ -110,7 +110,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder={t.searchPlaceholder}
-              className="w-full bg-app border border-ink/10 rounded-lg pl-8 pr-3 py-1.5 text-xs text-fg placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+              className="w-full bg-app border border-ink/10 rounded-lg pl-8 pr-3 py-1.5 text-xs text-fg placeholder-slate-500 focus:outline-none focus:border-accent-500"
             />
           </div>
 
@@ -120,7 +120,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
               type="month"
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
-              className="w-full bg-app border border-ink/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-500"
+              className="w-full bg-app border border-ink/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-accent-500"
             />
           </div>
 
@@ -129,7 +129,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
             <select
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
-              className="w-full bg-app border border-ink/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-500 cursor-pointer"
+              className="w-full bg-app border border-ink/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-accent-500 cursor-pointer"
             >
               <option value="all">{isPt ? 'Todas Categorias' : 'All Categories'}</option>
               {uniqueCategories.map((c) => (
@@ -157,7 +157,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
             onClick={() => setFilterType('income')}
             className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
               filterType === 'income'
-                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                ? 'bg-income-500/20 text-income-300 border border-income-500/30'
                 : 'text-slate-400 hover:text-fg hover:bg-ink/5'
             }`}
           >
@@ -167,7 +167,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
             onClick={() => setFilterType('fixed')}
             className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
               filterType === 'fixed'
-                ? 'bg-orange-500/20 text-orange-300 border border-orange-500/30'
+                ? 'bg-fixed-500/20 text-fixed-300 border border-fixed-500/30'
                 : 'text-slate-400 hover:text-fg hover:bg-ink/5'
             }`}
           >
@@ -177,7 +177,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
             onClick={() => setFilterType('variable')}
             className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
               filterType === 'variable'
-                ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
+                ? 'bg-variable-500/20 text-variable-300 border border-variable-500/30'
                 : 'text-slate-400 hover:text-fg hover:bg-ink/5'
             }`}
           >
@@ -194,7 +194,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-sunken text-slate-400 uppercase text-[10px] tracking-wider border-b border-ink/5">
+            <thead className="bg-sunken text-slate-400 text-xs border-b border-ink/5">
               <tr>
                 <th className="py-3 px-4 font-semibold">{t.title}</th>
                 <th className="py-3 px-4 font-semibold">{t.date}</th>
@@ -223,14 +223,14 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                         )}
                       </div>
                       {tx.description && (
-                        <div className="text-[11px] text-slate-400 truncate max-w-xs sm:max-w-md">
+                        <div className="text-xs text-slate-400 truncate max-w-xs sm:max-w-md">
                           {tx.description}
                         </div>
                       )}
                     </td>
 
                     {/* Data */}
-                    <td className="py-3 px-4 text-slate-400 font-mono whitespace-nowrap">
+                    <td className="py-3 px-4 text-slate-400 whitespace-nowrap">
                       {formatDate(tx.date, lang)}
                     </td>
 
@@ -241,11 +241,11 @@ export const TransactionList: React.FC<TransactionListProps> = ({
 
                     {/* Tipo */}
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <span className="flex items-center gap-1.5 text-[11px]">
+                      <span className="flex items-center gap-1.5 text-xs">
                         {isIncome ? (
                           <>
-                            <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" />
-                            <span className="text-emerald-400">{t.income}</span>
+                            <ArrowUpRight className="w-3.5 h-3.5 text-income-400" />
+                            <span className="text-income-400">{t.income}</span>
                           </>
                         ) : isFixed ? (
                           <button
@@ -254,10 +254,10 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                             className="flex items-center gap-1.5 cursor-pointer group/paid"
                             title={isPt ? 'Marcar como pago/pendente' : 'Toggle paid/pending'}
                           >
-                            <Lock className="w-3.5 h-3.5 text-orange-400" />
-                            <span className="text-orange-400">{t.fixed}</span>
+                            <Lock className="w-3.5 h-3.5 text-fixed-400" />
+                            <span className="text-fixed-400">{t.fixed}</span>
                             {tx.paid ? (
-                              <span className="flex items-center gap-0.5 text-emerald-400">
+                              <span className="flex items-center gap-0.5 text-income-400">
                                 <CircleCheck className="w-3.5 h-3.5" />
                                 {isPt ? 'pago' : 'paid'}
                               </span>
@@ -270,16 +270,16 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                           </button>
                         ) : (
                           <>
-                            <ArrowDownLeft className="w-3.5 h-3.5 text-sky-400" />
-                            <span className="text-sky-400">{t.variable}</span>
+                            <ArrowDownLeft className="w-3.5 h-3.5 text-variable-400" />
+                            <span className="text-variable-400">{t.variable}</span>
                           </>
                         )}
                       </span>
                     </td>
 
                     {/* Valor */}
-                    <td className="py-3 px-4 text-right font-mono font-bold whitespace-nowrap tabular-nums">
-                      <span className={isIncome ? 'text-emerald-400' : isFixed ? 'text-orange-400' : 'text-sky-400'}>
+                    <td className="py-3 px-4 text-right font-bold whitespace-nowrap">
+                      <span className={isIncome ? 'text-income-400' : isFixed ? 'text-fixed-400' : 'text-variable-400'}>
                         {isIncome ? '+' : '-'} {formatCurrency(tx.amount, currency, lang)}
                       </span>
                     </td>
@@ -297,7 +297,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                         <button
                           onClick={() => handleDelete(tx.id)}
                           disabled={deletingId === tx.id}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-50"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-danger-400 hover:bg-danger-500/10 transition-colors cursor-pointer disabled:opacity-50"
                           title={t.delete}
                         >
                           <Trash2 className="w-3.5 h-3.5" />

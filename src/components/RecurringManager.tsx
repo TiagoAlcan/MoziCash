@@ -89,8 +89,8 @@ export const RecurringManager: React.FC<Props> = ({
   };
 
   const groups: { type: RecurringType; label: string; color: string }[] = [
-    { type: 'income', label: isPt ? 'Receitas recorrentes' : 'Recurring income', color: 'text-emerald-400' },
-    { type: 'fixed', label: isPt ? 'Gastos fixos recorrentes' : 'Recurring fixed expenses', color: 'text-orange-400' },
+    { type: 'income', label: isPt ? 'Receitas recorrentes' : 'Recurring income', color: 'text-income-400' },
+    { type: 'fixed', label: isPt ? 'Gastos fixos recorrentes' : 'Recurring fixed expenses', color: 'text-fixed-400' },
   ];
 
   const monthlyTotal = (type: RecurringType) =>
@@ -99,8 +99,8 @@ export const RecurringManager: React.FC<Props> = ({
   return (
     <div className="space-y-5">
       <div className="rounded-xl border border-ink/10 bg-surface p-4 sm:p-5">
-        <h2 className="text-sm font-bold text-fg flex items-center gap-2">
-          <Repeat className="w-4 h-4 text-cyan-400" />
+        <h2 className="text-lg font-bold tracking-tight text-fg flex items-center gap-2">
+          <Repeat className="w-4 h-4 text-accent-400" />
           {isPt ? 'Receitas e gastos recorrentes' : 'Recurring income and expenses'}
         </h2>
         <p className="text-xs text-slate-400 mt-1 leading-relaxed">
@@ -110,14 +110,14 @@ export const RecurringManager: React.FC<Props> = ({
         </p>
         <div className="grid grid-cols-2 gap-3 mt-4">
           <div className="p-3 rounded-lg bg-ink/[0.03] border border-ink/5">
-            <div className="text-[11px] uppercase tracking-wider text-slate-400">{isPt ? 'Receita recorrente' : 'Recurring income'}</div>
-            <div className="text-lg font-bold font-mono text-emerald-400 tabular-nums">
+            <div className="text-xs text-slate-400">{isPt ? 'Receita recorrente' : 'Recurring income'}</div>
+            <div className="text-lg font-bold text-income-400">
               {formatCurrency(monthlyTotal('income'), currency, lang)}
             </div>
           </div>
           <div className="p-3 rounded-lg bg-ink/[0.03] border border-ink/5">
-            <div className="text-[11px] uppercase tracking-wider text-slate-400">{isPt ? 'Fixos recorrentes' : 'Recurring fixed'}</div>
-            <div className="text-lg font-bold font-mono text-orange-400 tabular-nums">
+            <div className="text-xs text-slate-400">{isPt ? 'Fixos recorrentes' : 'Recurring fixed'}</div>
+            <div className="text-lg font-bold text-fixed-400">
               {formatCurrency(monthlyTotal('fixed'), currency, lang)}
             </div>
           </div>
@@ -125,9 +125,9 @@ export const RecurringManager: React.FC<Props> = ({
       </div>
 
       {form && (
-        <form onSubmit={submit} className="rounded-xl border border-cyan-500/30 bg-surface p-4 sm:p-5 space-y-3">
+        <form onSubmit={submit} className="rounded-xl border border-accent-500/30 bg-surface p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-fg">
+            <h3 className="text-lg font-bold tracking-tight text-fg">
               {editingId ? (isPt ? 'Editar recorrente' : 'Edit recurring') : isPt ? 'Novo recorrente' : 'New recurring'}
             </h3>
             <button type="button" onClick={() => setForm(null)} className="p-1 text-slate-400 hover:text-fg cursor-pointer" aria-label={isPt ? 'Fechar' : 'Close'}>
@@ -135,7 +135,7 @@ export const RecurringManager: React.FC<Props> = ({
             </button>
           </div>
 
-          {error && <div className="p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">{error}</div>}
+          {error && <div className="p-2.5 rounded-lg bg-danger-500/15 border border-danger-500/30 text-danger-300 text-xs">{error}</div>}
 
           <div className="grid grid-cols-2 gap-2">
             {(['income', 'fixed'] as RecurringType[]).map((type) => (
@@ -146,8 +146,8 @@ export const RecurringManager: React.FC<Props> = ({
                 className={`py-2 text-xs font-bold rounded-lg border cursor-pointer ${
                   form.type === type
                     ? type === 'income'
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                      : 'bg-orange-500/20 text-orange-300 border-orange-500/40'
+                      ? 'bg-income-500/20 text-income-300 border-income-500/40'
+                      : 'bg-fixed-500/20 text-fixed-300 border-fixed-500/40'
                     : 'bg-ink/5 text-slate-400 border-ink/5'
                 }`}
               >
@@ -158,22 +158,22 @@ export const RecurringManager: React.FC<Props> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block text-xs text-slate-300">
-              {isPt ? 'Título' : 'Title'} <span className="text-cyan-400">*</span>
+              {isPt ? 'Título' : 'Title'} <span className="text-accent-400">*</span>
               <input
                 required
                 maxLength={80}
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder={form.type === 'income' ? (isPt ? 'Ex.: Salário' : 'e.g. Salary') : isPt ? 'Ex.: Aluguel' : 'e.g. Rent'}
-                className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg focus:outline-none focus:border-cyan-500"
+                className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg focus:outline-none focus:border-accent-500"
               />
             </label>
             <label className="block text-xs text-slate-300">
-              {isPt ? 'Categoria' : 'Category'} <span className="text-cyan-400">*</span>
+              {isPt ? 'Categoria' : 'Category'} <span className="text-accent-400">*</span>
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg focus:outline-none focus:border-cyan-500"
+                className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg focus:outline-none focus:border-accent-500"
               >
                 {meta.categories[form.type].map((c) => (
                   <option key={c} value={c}>
@@ -183,7 +183,7 @@ export const RecurringManager: React.FC<Props> = ({
               </select>
             </label>
             <label className="block text-xs text-slate-300">
-              {isPt ? 'Valor mensal' : 'Monthly amount'} ({currency}) <span className="text-cyan-400">*</span>
+              {isPt ? 'Valor mensal' : 'Monthly amount'} ({currency}) <span className="text-accent-400">*</span>
               <input
                 type="number"
                 required
@@ -191,12 +191,12 @@ export const RecurringManager: React.FC<Props> = ({
                 step="0.01"
                 value={form.amount || ''}
                 onChange={(e) => setForm({ ...form, amount: e.target.value === '' ? 0 : Number(e.target.value) })}
-                className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg font-mono focus:outline-none focus:border-cyan-500"
+                className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg focus:outline-none focus:border-accent-500"
               />
             </label>
             <label className="block text-xs text-slate-300">
               {form.type === 'income' ? (isPt ? 'Dia do recebimento' : 'Pay day') : isPt ? 'Dia do vencimento' : 'Due day'}{' '}
-              <span className="text-cyan-400">*</span>
+              <span className="text-accent-400">*</span>
               <input
                 type="number"
                 required
@@ -204,12 +204,12 @@ export const RecurringManager: React.FC<Props> = ({
                 max={31}
                 value={form.day_of_month}
                 onChange={(e) => setForm({ ...form, day_of_month: Number(e.target.value) })}
-                className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg font-mono focus:outline-none focus:border-cyan-500"
+                className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg focus:outline-none focus:border-accent-500"
               />
             </label>
           </div>
           <label className="block text-xs text-slate-300">
-            {isPt ? 'Descrição' : 'Description'} <span className="text-cyan-400">*</span>
+            {isPt ? 'Descrição' : 'Description'} <span className="text-accent-400">*</span>
             <textarea
               required
               rows={2}
@@ -217,7 +217,7 @@ export const RecurringManager: React.FC<Props> = ({
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               placeholder={isPt ? 'Ex.: Salário líquido da empresa X' : 'e.g. Net salary from company X'}
-              className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg focus:outline-none focus:border-cyan-500 resize-none"
+              className="mt-1 w-full bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg focus:outline-none focus:border-accent-500 resize-none"
             />
           </label>
           <div className="flex gap-2 pt-1">
@@ -227,7 +227,7 @@ export const RecurringManager: React.FC<Props> = ({
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="flex-1 py-2 rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
               {isPt ? 'Salvar' : 'Save'}
@@ -241,7 +241,7 @@ export const RecurringManager: React.FC<Props> = ({
         return (
           <div key={group.type} className="rounded-xl border border-ink/10 bg-surface overflow-hidden">
             <div className="px-4 py-3 border-b border-ink/10 flex items-center justify-between">
-              <h3 className={`text-xs font-bold uppercase tracking-wider ${group.color}`}>{group.label}</h3>
+              <h3 className={`text-xs font-bold ${group.color}`}>{group.label}</h3>
               <button
                 onClick={() => openNew(group.type)}
                 className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ink/5 hover:bg-ink/10 text-slate-200 text-xs font-semibold cursor-pointer"
@@ -260,13 +260,13 @@ export const RecurringManager: React.FC<Props> = ({
                   <li key={item.id} className={`px-4 py-3 flex items-center justify-between gap-3 ${item.active ? '' : 'opacity-50'}`}>
                     <div className="min-w-0">
                       <div className="text-sm font-semibold text-fg truncate">{item.title}</div>
-                      <div className="text-[11px] text-slate-400 truncate">
-                        {item.category} · {isPt ? 'todo dia' : 'every'} {item.day_of_month}
-                        {!item.active && ` · ${isPt ? 'pausado' : 'paused'}`}
+                      <div className="text-xs text-slate-400 truncate">
+                        {item.category}, {isPt ? 'todo dia' : 'every'} {item.day_of_month}
+                        {!item.active && `, ${isPt ? 'pausado' : 'paused'}`}
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <span className={`font-mono text-sm font-bold tabular-nums mr-2 ${group.color}`}>
+                      <span className={` text-sm font-bold mr-2 ${group.color}`}>
                         {formatCurrency(item.amount, currency, lang)}
                       </span>
                       <button
@@ -285,7 +285,7 @@ export const RecurringManager: React.FC<Props> = ({
                       </button>
                       <button
                         onClick={() => remove(item)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-danger-400 hover:bg-danger-500/10 cursor-pointer"
                         title={isPt ? 'Excluir' : 'Delete'}
                       >
                         <Trash2 className="w-3.5 h-3.5" />

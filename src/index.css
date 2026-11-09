@@ -1,87 +1,219 @@
 @import "tailwindcss";
 
 /* =====================================================================
-   Tema (escuro = padrão, claro = html sem a classe .dark)
+   MoziCash — tokens de design
 
-   Cores semânticas usadas pelos componentes:
-     bg-app      fundo da página        bg-surface  cartões e modais
-     bg-sunken   faixas/cabeçalhos      text-fg     texto principal
-     *-ink/NN    películas neutras (bordas, hover, divisórias): branco no
-                 escuro, grafite no claro — ex.: border-ink/10, bg-ink/5
+   Identidade inspirada nas cédulas do real: cada tipo de lançamento tem
+   UMA cor, usada igual no app inteiro (barra do mês, gráficos, extrato,
+   limites).
+
+     accent    verde-cédula   marca, ações principais, foco, links
+     income    verde-cédula   receitas (mesma família da marca)
+     fixed     violeta (R$5)  gastos fixos / comprometidos
+     variable  azul (R$2)     gastos variáveis / do dia a dia
+     warn      ocre           atenção (limite entre 75% e 99%)
+     danger    vermelho       estouro, saldo negativo, exclusão
+     slate     cinza-sálvia   textos secundários
+
+   Escala de cada família:
+     100–400  tons de TEXTO (claros no escuro, escuros no claro — sempre
+              com contraste AA sobre o fundo do tema)
+     500      cor "pura" para preenchimentos (barras, gráficos, pontos)
+     600/700  fundo de botões com texto branco
+     950      fundo suave de faixas e avisos
+
+   Superfícies:
+     bg-app  fundo   bg-surface  painéis e modais   bg-sunken  faixas
+     text-fg texto principal     *-ink/NN  películas neutras (bordas, hover)
    ===================================================================== */
+
 @theme {
+  --font-sans: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
+
   --color-app: var(--mz-app);
   --color-surface: var(--mz-surface);
   --color-sunken: var(--mz-sunken);
   --color-fg: var(--mz-fg);
   --color-ink: var(--mz-ink);
+
+  --color-accent-100: var(--mz-accent-100);
+  --color-accent-200: var(--mz-accent-200);
+  --color-accent-300: var(--mz-accent-300);
+  --color-accent-400: var(--mz-accent-400);
+  --color-accent-500: #1e8a5a;
+  --color-accent-600: #17704a;
+  --color-accent-700: #115a3a;
+  --color-accent-950: var(--mz-accent-950);
+
+  --color-income-100: var(--mz-accent-100);
+  --color-income-200: var(--mz-accent-200);
+  --color-income-300: var(--mz-accent-300);
+  --color-income-400: var(--mz-accent-400);
+  --color-income-500: #1e8a5a;
+  --color-income-600: #17704a;
+  --color-income-950: var(--mz-accent-950);
+
+  --color-fixed-100: var(--mz-fixed-100);
+  --color-fixed-200: var(--mz-fixed-200);
+  --color-fixed-300: var(--mz-fixed-300);
+  --color-fixed-400: var(--mz-fixed-400);
+  --color-fixed-500: #6d5bd0;
+  --color-fixed-600: #5a48b8;
+  --color-fixed-950: var(--mz-fixed-950);
+
+  --color-variable-100: var(--mz-variable-100);
+  --color-variable-200: var(--mz-variable-200);
+  --color-variable-300: var(--mz-variable-300);
+  --color-variable-400: var(--mz-variable-400);
+  --color-variable-500: #2e6da4;
+  --color-variable-600: #245a8a;
+  --color-variable-950: var(--mz-variable-950);
+
+  --color-warn-100: var(--mz-warn-100);
+  --color-warn-200: var(--mz-warn-200);
+  --color-warn-300: var(--mz-warn-300);
+  --color-warn-400: var(--mz-warn-400);
+  --color-warn-500: #c98a22;
+  --color-warn-600: #a5701a;
+  --color-warn-950: var(--mz-warn-950);
+
+  --color-danger-100: var(--mz-danger-100);
+  --color-danger-200: var(--mz-danger-200);
+  --color-danger-300: var(--mz-danger-300);
+  --color-danger-400: var(--mz-danger-400);
+  --color-danger-500: #c8372d;
+  --color-danger-600: #a82c23;
+  --color-danger-950: var(--mz-danger-950);
+
+  --color-slate-100: var(--mz-slate-100);
+  --color-slate-200: var(--mz-slate-200);
+  --color-slate-300: var(--mz-slate-300);
+  --color-slate-400: var(--mz-slate-400);
+  --color-slate-500: var(--mz-slate-500);
 }
 
+/* ------------------------------------------------------------ Tema claro */
 :root {
-  --mz-app: #f4f6fa;
-  --mz-surface: #ffffff;
-  --mz-sunken: #eef1f6;
-  --mz-fg: #0f172a;
-  --mz-ink: #0f172a;
-  --mz-grid: rgba(15, 23, 42, 0.08);
-  --mz-scroll: rgba(15, 23, 42, 0.2);
+  --mz-app: #eef1ec;
+  --mz-surface: #fafbf8;
+  --mz-sunken: #e4e9e3;
+  --mz-fg: #13201a;
+  --mz-ink: #13201a;
+  --mz-grid: rgba(19, 32, 26, 0.09);
+  --mz-scroll: rgba(19, 32, 26, 0.22);
+
+  --mz-slate-100: #13201a;
+  --mz-slate-200: #1f2e27;
+  --mz-slate-300: #34443c;
+  --mz-slate-400: #4a5a52;
+  --mz-slate-500: #5a6961;
+
+  --mz-accent-100: #0b3a26;
+  --mz-accent-200: #0f4a31;
+  --mz-accent-300: #13603f;
+  --mz-accent-400: #156644;
+  --mz-accent-950: #d8ede1;
+
+  --mz-fixed-100: #241b5c;
+  --mz-fixed-200: #2f2475;
+  --mz-fixed-300: #4a3aa8;
+  --mz-fixed-400: #5444b8;
+  --mz-fixed-950: #e8e4fb;
+
+  --mz-variable-100: #0c2a47;
+  --mz-variable-200: #12365a;
+  --mz-variable-300: #1d4f80;
+  --mz-variable-400: #245a8a;
+  --mz-variable-950: #dbe8f6;
+
+  --mz-warn-100: #4a3205;
+  --mz-warn-200: #5c3f08;
+  --mz-warn-300: #7a540c;
+  --mz-warn-400: #845b0d;
+  --mz-warn-950: #f8ecd0;
+
+  --mz-danger-100: #5a120c;
+  --mz-danger-200: #74170f;
+  --mz-danger-300: #a12a21;
+  --mz-danger-400: #a82c23;
+  --mz-danger-950: #fbe3df;
+
   color-scheme: light;
 }
 
+/* ----------------------------------------------------------- Tema escuro */
 :root.dark {
-  --mz-app: #090a0f;
-  --mz-surface: #12141c;
-  --mz-sunken: #0c0e14;
-  --mz-fg: #ffffff;
-  --mz-ink: #ffffff;
-  --mz-grid: rgba(255, 255, 255, 0.06);
-  --mz-scroll: rgba(255, 255, 255, 0.15);
+  --mz-app: #0f1713;
+  --mz-surface: #16211b;
+  --mz-sunken: #0b120e;
+  --mz-fg: #eef2ef;
+  --mz-ink: #eef2ef;
+  --mz-grid: rgba(238, 242, 239, 0.07);
+  --mz-scroll: rgba(238, 242, 239, 0.16);
+
+  --mz-slate-100: #eef2ef;
+  --mz-slate-200: #dce3de;
+  --mz-slate-300: #c0cbc4;
+  --mz-slate-400: #9aa8a0;
+  --mz-slate-500: #7d8c83;
+
+  --mz-accent-100: #d5f2e3;
+  --mz-accent-200: #a8e3c4;
+  --mz-accent-300: #74d2a4;
+  --mz-accent-400: #4fc08b;
+  --mz-accent-950: #0e2c1f;
+
+  --mz-fixed-100: #ebe7ff;
+  --mz-fixed-200: #d4ccff;
+  --mz-fixed-300: #b8acf7;
+  --mz-fixed-400: #a294f2;
+  --mz-fixed-950: #1f1a3b;
+
+  --mz-variable-100: #dbeafa;
+  --mz-variable-200: #b6d4f2;
+  --mz-variable-300: #8dbbe8;
+  --mz-variable-400: #69a5de;
+  --mz-variable-950: #0f2438;
+
+  --mz-warn-100: #fbefd2;
+  --mz-warn-200: #f4d9a0;
+  --mz-warn-300: #ecc372;
+  --mz-warn-400: #e2ad4a;
+  --mz-warn-950: #2f2209;
+
+  --mz-danger-100: #ffe1dc;
+  --mz-danger-200: #fbbdb3;
+  --mz-danger-300: #f59486;
+  --mz-danger-400: #ef7464;
+  --mz-danger-950: #36110d;
+
   color-scheme: dark;
-}
-
-/* No tema claro, os tons claros de texto (slate-100…500 e acentos 200…400),
-   pensados para fundo escuro, são trocados por tons escuros com contraste
-   WCAG AA sobre fundo branco. Os pares 100/950 são invertidos para que os
-   avisos (toasts) e faixas coloridas fiquem claros com texto escuro. */
-:root:not(.dark) {
-  --color-slate-100: #0f172a;
-  --color-slate-200: #1e293b;
-  --color-slate-300: #334155;
-  --color-slate-400: #475569;
-  --color-slate-500: #5b6474;
-
-  --color-cyan-200: #155e75;
-  --color-cyan-300: #0e7490;
-  --color-cyan-400: #0e7490;
-  --color-cyan-950: #cffafe;
-  --color-sky-300: #0369a1;
-  --color-sky-400: #0369a1;
-  --color-emerald-100: #064e3b;
-  --color-emerald-200: #065f46;
-  --color-emerald-300: #047857;
-  --color-emerald-400: #047857;
-  --color-emerald-950: #d1fae5;
-  --color-orange-200: #9a3412;
-  --color-orange-300: #c2410c;
-  --color-orange-400: #c2410c;
-  --color-amber-100: #78350f;
-  --color-amber-200: #92400e;
-  --color-amber-300: #b45309;
-  --color-amber-400: #b45309;
-  --color-amber-950: #fef3c7;
-  --color-rose-100: #881337;
-  --color-rose-200: #9f1239;
-  --color-rose-300: #be123c;
-  --color-rose-400: #be123c;
-  --color-rose-950: #ffe4e6;
-  --color-indigo-300: #4338ca;
-  --color-indigo-400: #4338ca;
-  --color-blue-400: #1d4ed8;
 }
 
 @layer base {
   * {
-    border-color: color-mix(in oklab, var(--mz-ink) 8%, transparent);
+    border-color: color-mix(in oklab, var(--mz-ink) 9%, transparent);
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent-500) 30%, transparent);
+  }
+}
+
+/* Foco visível para quem navega pelo teclado. Fora de @layer de propósito:
+   assim vence os utilitários "focus:outline-none" dos componentes. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent-400);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -95,10 +227,6 @@
 ::-webkit-scrollbar-thumb {
   background: var(--mz-scroll);
   border-radius: 3px;
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
 }
 
 @media print {

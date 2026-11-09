@@ -24,18 +24,32 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s [%(name)s] %(messa
 log = logging.getLogger("mozicash")
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
+def _ensure_state(app: FastAPI) -> None:
+    """Cria o cliente HTTP e o cliente de IA, se ainda não existirem.
+
+    Chamado no início do servidor (lifespan) e também a cada requisição: em
+    ambientes serverless (Vercel) o evento de início pode não ser executado.
+    """
+    if getattr(app.state, "http", None) is not None:
+        return
     settings = get_settings()
     app.state.http = httpx.AsyncClient(timeout=httpx.Timeout(10.0))
     app.state.ai = GeminiClient(settings)
     if not settings.supabase_configured:
         log.warning("Supabase NÃO configurado — preencha VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no .env")
     log.info("IA (Gemini): %s", "ativa" if app.state.ai.enabled else "desativada — usando apenas regras locais")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    _ensure_state(app)
     try:
         yield
     finally:
-        await app.state.http.aclose()
+        http = getattr(app.state, "http", None)
+        if http is not None:
+            await http.aclose()
+            app.state.http = None
 
 
 def _validation_message(exc: RequestValidationError) -> str:
@@ -57,6 +71,11 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.middleware("http")
+    async def _state(request: Request, call_next):
+        _ensure_state(request.app)
+        return await call_next(request)
 
     @app.exception_handler(DatabaseError)
     async def _db_error(_: Request, exc: DatabaseError) -> JSONResponse:

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import type { FinancialSummary, CurrencyCode, LanguageCode } from '../types/financial.ts';
 import { formatCurrency } from '../services/i18n.ts';
-import { BarChart3, PieChart as PieIcon, LineChart } from 'lucide-react';
 
 interface AnalyticsChartsProps {
   summary: FinancialSummary;
@@ -9,358 +8,188 @@ interface AnalyticsChartsProps {
   lang: LanguageCode;
 }
 
-export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
-  summary,
-  currency,
-  lang,
-}) => {
+// Tons médios que funcionam nos dois temas. Os 3 primeiros repetem as cores
+// de tipo do app (azul, violeta, ocre) para as maiores categorias.
+const CATEGORY_COLORS = [
+  '#2e6da4',
+  '#6d5bd0',
+  '#c98a22',
+  '#3f8f86',
+  '#b4566f',
+  '#7a8f3a',
+  '#8a6a4f',
+  '#5677c9',
+  '#a0619e',
+  '#6b7b72',
+];
+
+export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ summary, currency, lang }) => {
   const isPt = lang === 'pt';
+  const M = (v: number) => formatCurrency(v, currency, lang);
   const [activeChart, setActiveChart] = useState<'timeline' | 'donut'>('timeline');
-  const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
 
-  // --- Donut Chart Math ---
+  // ------------------------------------------------------------ Rosca por categoria
   const categories = Object.entries(summary.category_breakdown).sort((a, b) => b[1] - a[1]);
-  const totalExpenseVal = summary.total_expenses || 1;
-
-  const colorPalette = [
-    '#38bdf8', // sky-400
-    '#f97316', // orange-500
-    '#a855f7', // purple-500
-    '#10b981', // emerald-500
-    '#f43f5e', // rose-500
-    '#eab308', // yellow-500
-    '#06b6d4', // cyan-500
-    '#6366f1', // indigo-500
-    '#ec4899', // pink-500
-    '#64748b', // slate-500
-  ];
-
-  let cumulativeAngle = 0;
-  const donutSegments = categories.map(([cat, amount], idx) => {
-    const fraction = amount / totalExpenseVal;
-    const angle = fraction * 360;
-    const startAngle = cumulativeAngle;
-    const endAngle = cumulativeAngle + angle;
-    cumulativeAngle += angle;
-
-    // SVG arc coordinates
-    const radius = 64;
-    const innerRadius = 42;
-    const cx = 100;
-    const cy = 100;
-
-    const toRad = (deg: number) => ((deg - 90) * Math.PI) / 180;
-    const x1 = cx + radius * Math.cos(toRad(startAngle));
-    const y1 = cy + radius * Math.sin(toRad(startAngle));
-    const x2 = cx + radius * Math.cos(toRad(endAngle));
-    const y2 = cy + radius * Math.sin(toRad(endAngle));
-    const ix1 = cx + innerRadius * Math.cos(toRad(endAngle));
-    const iy1 = cy + innerRadius * Math.sin(toRad(endAngle));
-    const ix2 = cx + innerRadius * Math.cos(toRad(startAngle));
-    const iy2 = cy + innerRadius * Math.sin(toRad(startAngle));
-
-    const largeArc = angle > 180 ? 1 : 0;
-
-    const pathData = `
-      M ${x1} ${y1}
-      A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}
-      L ${ix1} ${iy1}
-      A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${ix2} ${iy2}
-      Z
-    `;
-
+  const totalExpense = summary.total_expenses || 1;
+  let cumulative = 0;
+  const segments = categories.map(([cat, amount], idx) => {
+    const fraction = amount / totalExpense;
+    const angle = Math.min(fraction * 360, 359.999);
+    const start = cumulative;
+    const end = cumulative + angle;
+    cumulative += fraction * 360;
+    const r = 64;
+    const ir = 44;
+    const c = 100;
+    const rad = (deg: number) => ((deg - 90) * Math.PI) / 180;
+    const pt = (radius: number, deg: number) => `${c + radius * Math.cos(rad(deg))} ${c + radius * Math.sin(rad(deg))}`;
+    const large = angle > 180 ? 1 : 0;
     return {
       category: cat,
       amount,
       percentage: Math.round(fraction * 100),
-      color: colorPalette[idx % colorPalette.length],
-      pathData,
+      color: CATEGORY_COLORS[idx % CATEGORY_COLORS.length],
+      path: `M ${pt(r, start)} A ${r} ${r} 0 ${large} 1 ${pt(r, end)} L ${pt(ir, end)} A ${ir} ${ir} 0 ${large} 0 ${pt(ir, start)} Z`,
     };
   });
 
-  // --- Timeline Chart Math (Day-by-Day cumulative) ---
-  // Série diária acumulada calculada pelo backend (somente o mês selecionado, nº real de dias)
-  const daysInMonth = Math.max(summary.days_in_month, 2);
-  const cumulativePoints = Array.from({ length: daysInMonth }).map((_, i) => ({
+  // ------------------------------------------------------------ Linha acumulada
+  const days = Math.max(summary.days_in_month, 2);
+  const points = Array.from({ length: days }, (_, i) => ({
     day: i + 1,
     income: summary.daily.income[i] ?? 0,
     expense: summary.daily.expense[i] ?? 0,
   }));
+  const maxVal = Math.max(summary.total_income, summary.total_expenses, 100);
+  const H = 180;
+  const W = 520;
+  const padX = 2;
+  const padTop = 12;
+  const padBottom = 4;
+  const x = (day: number) => padX + ((day - 1) / (days - 1)) * (W - padX * 2);
+  const yv = (v: number) => H - padBottom - (v / maxVal) * (H - padTop - padBottom);
+  const line = (key: 'income' | 'expense') =>
+    points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${x(p.day)} ${yv(p[key])}`).join(' ');
+  const expenseArea = `${line('expense')} L ${x(days)} ${yv(0)} L ${x(1)} ${yv(0)} Z`;
+  const ticks = [1, Math.ceil(days / 2), days];
 
-  const maxVal = Math.max(summary.total_income, summary.total_expenses, 1000);
-  const chartHeight = 160;
-  const chartWidth = 500;
-
-  const getX = (day: number) => ((day - 1) / (daysInMonth - 1)) * (chartWidth - 40) + 20;
-  const getY = (val: number) => chartHeight - (val / maxVal) * (chartHeight - 30) - 15;
-
-  const incomeLinePath = cumulativePoints
-    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${getX(p.day)} ${getY(p.income)}`)
-    .join(' ');
-
-  const expenseLinePath = cumulativePoints
-    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${getX(p.day)} ${getY(p.expense)}`)
-    .join(' ');
-
-  const expenseAreaPath = `${expenseLinePath} L ${getX(daysInMonth)} ${chartHeight - 15} L 20 ${chartHeight - 15} Z`;
+  const tabBtn = (id: 'timeline' | 'donut', label: string) => (
+    <button
+      role="tab"
+      aria-selected={activeChart === id}
+      onClick={() => setActiveChart(id)}
+      className={`flex-1 sm:flex-initial px-3 py-1.5 text-sm font-medium rounded-md cursor-pointer ${
+        activeChart === id ? 'bg-surface text-fg shadow-sm' : 'text-slate-400 hover:text-fg'
+      }`}
+    >
+      {label}
+    </button>
+  );
 
   return (
-    <div className="rounded-xl border border-ink/10 bg-surface p-4 sm:p-5">
-      {/* Header with Switcher */}
+    <section className="rounded-xl border border-ink/10 bg-surface p-4 sm:p-5">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
-        <div>
-          <h3 className="text-sm font-bold tracking-tight text-fg flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-cyan-400" />
-            <span>{isPt ? 'Análise Visual de Saldos & Despesas' : 'Balance & Expense Visual Analytics'}</span>
-          </h3>
-          <span className="text-xs text-slate-400">
-            {isPt ? 'Comportamento financeiro do mês' : 'Monthly financial patterns'}
-          </span>
-        </div>
-
-        {/* Chart View Toggle */}
-        <div className="flex items-center gap-1 p-1 bg-ink/5 rounded-lg border border-ink/5 self-stretch sm:self-auto justify-center">
-          <button
-            onClick={() => setActiveChart('timeline')}
-            className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-              activeChart === 'timeline'
-                ? 'bg-cyan-500 text-white shadow-sm'
-                : 'text-slate-400 hover:text-fg'
-            }`}
-          >
-            <LineChart className="w-3.5 h-3.5" />
-            <span>{isPt ? 'Evolução no Mês' : 'Monthly Flow'}</span>
-          </button>
-          <button
-            onClick={() => setActiveChart('donut')}
-            className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-              activeChart === 'donut'
-                ? 'bg-cyan-500 text-white shadow-sm'
-                : 'text-slate-400 hover:text-fg'
-            }`}
-          >
-            <PieIcon className="w-3.5 h-3.5" />
-            <span>{isPt ? 'Categorias' : 'Categories'}</span>
-          </button>
+        <h2 className="text-lg font-bold tracking-tight text-fg">{isPt ? 'Como o mês andou' : 'How the month went'}</h2>
+        <div role="tablist" className="flex gap-1 p-1 bg-sunken rounded-lg self-stretch sm:self-auto">
+          {tabBtn('timeline', isPt ? 'Dia a dia' : 'Day by day')}
+          {tabBtn('donut', isPt ? 'Por categoria' : 'By category')}
         </div>
       </div>
 
-      {/* Main Chart Area */}
       {activeChart === 'timeline' ? (
         <div>
-          <div className="flex items-center justify-between text-xs text-slate-400 mb-2 px-1">
-            <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                <span>{isPt ? 'Receitas Acumuladas' : 'Cumulative Income'}</span>
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
-                <span>{isPt ? 'Despesas Acumuladas' : 'Cumulative Expenses'}</span>
-              </span>
-            </div>
-            <span className="font-mono text-slate-500">
-              {isPt ? `Dias 1 a ${summary.days_in_month}` : `Days 1 to ${summary.days_in_month}`}
-            </span>
-          </div>
-
-          <div className="w-full overflow-x-auto">
-            <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="w-full h-44">
-              <defs>
-                <linearGradient id="expenseAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.25" />
-                  <stop offset="100%" stopColor="#f43f5e" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-
-              {/* Grid Horizontal Guidelines */}
-              {[0.25, 0.5, 0.75, 1].map((pct) => {
-                const y = chartHeight - pct * (chartHeight - 30) - 15;
-                return (
-                  <g key={pct}>
-                    <line
-                      x1="20"
-                      y1={y}
-                      x2={chartWidth - 20}
-                      y2={y}
-                      stroke="var(--mz-grid)"
-                      strokeDasharray="4 4"
-                    />
-                  </g>
-                );
-              })}
-
-              {/* Area Under Expenses */}
-              <path d={expenseAreaPath} fill="url(#expenseAreaGrad)" />
-
-              {/* Line: Income */}
-              <path
-                d={incomeLinePath}
-                fill="none"
-                stroke="#10b981"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-
-              {/* Line: Expenses */}
-              <path
-                d={expenseLinePath}
-                fill="none"
-                stroke="#f43f5e"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-
-              {/* Points for end values */}
-              {cumulativePoints.length > 0 && (
-                <>
-                  <circle
-                    cx={getX(daysInMonth)}
-                    cy={getY(summary.total_income)}
-                    r="4"
-                    fill="#10b981"
-                    stroke="var(--mz-app)"
-                    strokeWidth="2"
-                  />
-                  <circle
-                    cx={getX(daysInMonth)}
-                    cy={getY(summary.total_expenses)}
-                    r="4"
-                    fill="#f43f5e"
-                    stroke="var(--mz-app)"
-                    strokeWidth="2"
-                  />
-                </>
-              )}
-            </svg>
+          <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-400 mb-2">
+            <li className="flex items-center gap-1.5">
+              <span className="w-3 h-0.5 bg-income-500" />
+              {isPt ? 'Entradas acumuladas' : 'Income to date'}
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="w-3 h-0.5 bg-fg" />
+              {isPt ? 'Gastos acumulados' : 'Spending to date'}
+            </li>
+          </ul>
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="w-full h-auto"
+            role="img"
+            aria-label={
+              isPt
+                ? `Total do mês: entradas ${M(summary.total_income)}, gastos ${M(summary.total_expenses)}`
+                : `Month total: income ${M(summary.total_income)}, spending ${M(summary.total_expenses)}`
+            }
+          >
+            {[0.5, 1].map((f) => (
+              <line key={f} x1={padX} x2={W - padX} y1={yv(maxVal * f)} y2={yv(maxVal * f)} stroke="var(--mz-grid)" />
+            ))}
+            <line x1={padX} x2={W - padX} y1={yv(0)} y2={yv(0)} stroke="var(--mz-grid)" strokeWidth="1.5" />
+            <path d={expenseArea} fill="var(--mz-fg)" opacity="0.06" />
+            <path d={line('income')} fill="none" stroke="var(--color-income-500)" strokeWidth="2.5" strokeLinejoin="round" />
+            <path d={line('expense')} fill="none" stroke="var(--mz-fg)" strokeWidth="2" strokeLinejoin="round" />
+          </svg>
+          <div className="flex justify-between text-xs text-slate-500 mt-1" aria-hidden="true">
+            {ticks.map((d) => (
+              <span key={d}>{isPt ? `dia ${d}` : `day ${d}`}</span>
+            ))}
           </div>
         </div>
+      ) : segments.length === 0 ? (
+        <p className="text-sm text-slate-400 py-10 text-center">
+          {isPt ? 'Sem gastos neste mês. Eles aparecem aqui agrupados por categoria.' : 'No spending this month yet.'}
+        </p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-          {/* Donut Graphic */}
-          <div className="flex flex-col items-center justify-center relative">
-            <svg viewBox="0 0 200 200" className="w-48 h-48 sm:w-56 sm:h-56">
-              {donutSegments.map((seg) => (
+          <div className="relative flex items-center justify-center">
+            <svg viewBox="0 0 200 200" className="w-52 h-52" aria-hidden="true">
+              {segments.map((seg) => (
                 <path
                   key={seg.category}
-                  d={seg.pathData}
+                  d={seg.path}
                   fill={seg.color}
-                  opacity={hoveredCategory === null || hoveredCategory === seg.category ? 1 : 0.3}
-                  className="transition-all duration-200 cursor-pointer hover:scale-[1.02] origin-center"
-                  onMouseEnter={() => setHoveredCategory(seg.category)}
-                  onMouseLeave={() => setHoveredCategory(null)}
+                  stroke="var(--mz-surface)"
+                  strokeWidth="1.5"
+                  opacity={hovered === null || hovered === seg.category ? 1 : 0.25}
+                  className="transition-opacity cursor-pointer"
+                  onMouseEnter={() => setHovered(seg.category)}
+                  onMouseLeave={() => setHovered(null)}
                 />
               ))}
             </svg>
-
-            {/* Center Label */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-              <span className="text-[11px] font-semibold text-slate-400 uppercase">
-                {hoveredCategory || (isPt ? 'Total Gastos' : 'Total Spent')}
-              </span>
-              <span className="text-base sm:text-lg font-bold font-mono text-fg tabular-nums">
-                {hoveredCategory
-                  ? formatCurrency(summary.category_breakdown[hoveredCategory] || 0, currency, lang)
-                  : formatCurrency(summary.total_expenses, currency, lang)}
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-16">
+              <span className="text-sm text-slate-400 truncate max-w-full">{hovered ?? (isPt ? 'Total gasto' : 'Total spent')}</span>
+              <span className="text-lg font-bold text-fg">
+                {M(hovered ? (summary.category_breakdown[hovered] ?? 0) : summary.total_expenses)}
               </span>
             </div>
           </div>
 
-          {/* Donut Legend */}
-          <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-            {donutSegments.length === 0 ? (
-              <p className="text-xs text-slate-500 italic">
-                {isPt ? 'Nenhuma despesa para exibir no gráfico.' : 'No expenses to display.'}
-              </p>
-            ) : (
-              donutSegments.map((seg) => (
-                <div
-                  key={seg.category}
-                  onMouseEnter={() => setHoveredCategory(seg.category)}
-                  onMouseLeave={() => setHoveredCategory(null)}
-                  className={`flex items-center justify-between text-xs p-1.5 rounded transition-colors cursor-pointer ${
-                    hoveredCategory === seg.category ? 'bg-ink/10' : 'hover:bg-ink/5'
+          <ul className="space-y-0.5 max-h-56 overflow-y-auto pr-1">
+            {segments.map((seg) => (
+              <li key={seg.category}>
+                <button
+                  type="button"
+                  onMouseEnter={() => setHovered(seg.category)}
+                  onMouseLeave={() => setHovered(null)}
+                  onFocus={() => setHovered(seg.category)}
+                  onBlur={() => setHovered(null)}
+                  className={`w-full flex items-center justify-between gap-3 text-sm px-2 py-1.5 rounded-md cursor-default ${
+                    hovered === seg.category ? 'bg-ink/8' : ''
                   }`}
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
-                    <span className="text-slate-300 font-medium">{seg.category}</span>
-                  </div>
-                  <div className="flex items-center gap-2 font-mono">
-                    <span className="text-slate-400 text-[11px]">{seg.percentage}%</span>
-                    <strong className="text-slate-200 tabular-nums">
-                      {formatCurrency(seg.amount, currency, lang)}
-                    </strong>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: seg.color }} />
+                    <span className="text-slate-300 truncate">{seg.category}</span>
+                  </span>
+                  <span className="flex items-baseline gap-2 shrink-0">
+                    <span className="text-slate-500 text-xs">{seg.percentage}%</span>
+                    <span className="text-fg font-medium">{M(seg.amount)}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
-
-      {/* Proportional Balance Bar */}
-      <div className="mt-4 pt-4 border-t border-ink/5">
-        <div className="flex items-center justify-between text-xs mb-1.5">
-          <span className="text-slate-400 font-medium">
-            {isPt ? 'Composição da Receita' : 'Income Composition'}
-          </span>
-          <span className="font-mono text-slate-400 text-[11px]">
-            {isPt ? '100% da Receita' : '100% Income'} ({formatCurrency(summary.total_income, currency, lang)})
-          </span>
-        </div>
-        <div className="h-3 w-full bg-ink/5 rounded-full overflow-hidden flex">
-          {summary.total_income > 0 ? (
-            <>
-              {/* Fixed */}
-              <div
-                style={{ width: `${Math.min(100, (summary.total_fixed / summary.total_income) * 100)}%` }}
-                className="bg-orange-500 transition-all"
-                title={`${isPt ? 'Gastos Fixos' : 'Fixed Costs'}: ${formatCurrency(
-                  summary.total_fixed,
-                  currency,
-                  lang
-                )}`}
-              />
-              {/* Variable */}
-              <div
-                style={{ width: `${Math.min(100, (summary.total_variable / summary.total_income) * 100)}%` }}
-                className="bg-sky-500 transition-all"
-                title={`${isPt ? 'Gastos Variáveis' : 'Variable Costs'}: ${formatCurrency(
-                  summary.total_variable,
-                  currency,
-                  lang
-                )}`}
-              />
-              {/* Savings/Free Balance */}
-              <div
-                style={{ width: `${Math.max(0, (summary.net_balance / summary.total_income) * 100)}%` }}
-                className="bg-emerald-500 transition-all"
-                title={`${isPt ? 'Saldo Livre Poupado' : 'Free Balance'}: ${formatCurrency(
-                  Math.max(0, summary.net_balance),
-                  currency,
-                  lang
-                )}`}
-              />
-            </>
-          ) : (
-            <div className="w-full bg-ink/10" />
-          )}
-        </div>
-        <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1.5">
-          <span className="text-orange-400">
-            ● {isPt ? 'Fixos' : 'Fixed'}: {summary.total_income > 0 ? ((summary.total_fixed / summary.total_income) * 100).toFixed(0) : 0}%
-          </span>
-          <span className="text-sky-400">
-            ● {isPt ? 'Variáveis' : 'Variable'}: {summary.total_income > 0 ? ((summary.total_variable / summary.total_income) * 100).toFixed(0) : 0}%
-          </span>
-          <span className="text-emerald-400">
-            ● {isPt ? 'Poupança Livre' : 'Free Savings'}: {(summary.savings_rate ?? 0).toFixed(0)}%
-          </span>
-        </div>
-      </div>
-    </div>
+    </section>
   );
 };

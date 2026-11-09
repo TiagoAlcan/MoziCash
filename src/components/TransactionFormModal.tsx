@@ -208,14 +208,14 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
   if (!isOpen) return null;
 
   const inputClass = (field: Field) =>
-    `w-full bg-app border rounded-lg px-3 py-2 text-xs text-fg placeholder-slate-500 focus:outline-none focus:border-cyan-500 ${
-      highlight.has(field) ? 'border-amber-400 ring-1 ring-amber-400/40' : 'border-ink/10'
+    `w-full bg-app border rounded-lg px-3 py-2 text-xs text-fg placeholder-slate-500 focus:outline-none focus:border-accent-500 ${
+      highlight.has(field) ? 'border-warn-400 ring-1 ring-warn-400/40' : 'border-ink/10'
     }`;
 
   const typeButtons: { value: TransactionType; label: string; active: string }[] = [
-    { value: 'variable', label: isPt ? 'Gasto variável' : 'Variable expense', active: 'bg-sky-500/20 text-sky-300 border-sky-500/40' },
-    { value: 'fixed', label: isPt ? 'Gasto fixo' : 'Fixed expense', active: 'bg-orange-500/20 text-orange-300 border-orange-500/40' },
-    { value: 'income', label: isPt ? 'Receita' : 'Income', active: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
+    { value: 'variable', label: isPt ? 'Gasto variável' : 'Variable expense', active: 'bg-variable-500/20 text-variable-300 border-variable-500/40' },
+    { value: 'fixed', label: isPt ? 'Gasto fixo' : 'Fixed expense', active: 'bg-fixed-500/20 text-fixed-300 border-fixed-500/40' },
+    { value: 'income', label: isPt ? 'Receita' : 'Income', active: 'bg-income-500/20 text-income-300 border-income-500/40' },
   ];
 
   const tabs = [
@@ -235,7 +235,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
         {/* Cabeçalho */}
         <div className="px-5 py-4 border-b border-ink/10 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400">
+            <div className="p-2 rounded-lg bg-accent-500/10 text-accent-400">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
@@ -264,7 +264,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                 onClick={() => setActiveTab(value)}
                 className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                   activeTab === value
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                    ? 'bg-accent-500/20 text-accent-300 border border-accent-500/30'
                     : 'text-slate-400 hover:text-fg hover:bg-ink/5'
                 }`}
               >
@@ -277,13 +277,13 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
 
         <div className="p-5 overflow-y-auto space-y-4">
           {error && (
-            <div role="alert" className="p-3 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+            <div role="alert" className="p-3 rounded-lg bg-danger-500/15 border border-danger-500/30 text-danger-300 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
           {aiNotice && (
-            <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-lg bg-income-500/15 border border-income-500/30 text-income-300 text-xs flex items-center gap-2">
               <Check className="w-4 h-4 shrink-0" />
               <span>{aiNotice}</span>
             </div>
@@ -302,8 +302,8 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                       disabled={isAiProcessing}
                       className={`w-16 h-16 rounded-full flex items-center justify-center transition-all cursor-pointer shadow-lg disabled:opacity-50 ${
                         isRecording
-                          ? 'bg-rose-500 text-white animate-pulse ring-4 ring-rose-500/30'
-                          : 'bg-gradient-to-tr from-cyan-500 to-blue-600 text-white hover:scale-105'
+                          ? 'bg-danger-500 text-white animate-pulse ring-4 ring-danger-500/30'
+                          : 'bg-accent-600 hover:bg-accent-700 text-white'
                       }`}
                       aria-label={isRecording ? t.listeningStop : t.listening}
                     >
@@ -312,9 +312,9 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                   </div>
                   <div className="text-xs font-medium">
                     {isRecording ? (
-                      <span className="text-rose-400 font-bold">{t.listening}</span>
+                      <span className="text-danger-400 font-bold">{t.listening}</span>
                     ) : isAiProcessing ? (
-                      <span className="text-cyan-400 flex items-center justify-center gap-1.5">
+                      <span className="text-accent-400 flex items-center justify-center gap-1.5">
                         <Loader2 className="w-4 h-4 animate-spin" />
                         {t.interpretingAI}
                       </span>
@@ -326,7 +326,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                   </div>
                 </>
               ) : (
-                <p className="text-xs text-amber-300">
+                <p className="text-xs text-warn-300">
                   {isPt
                     ? 'Seu navegador não suporta entrada por voz. Use o Chrome ou o Edge, ou registre pela aba Chat.'
                     : 'Your browser does not support voice input. Use Chrome or Edge, or the Chat tab.'}{' '}
@@ -352,12 +352,12 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
                   placeholder={t.chatPlaceholder}
-                  className="flex-1 bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                  className="flex-1 bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg placeholder-slate-500 focus:outline-none focus:border-accent-500"
                 />
                 <button
                   type="submit"
                   disabled={isAiProcessing || !chatInput.trim()}
-                  className="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-accent-600 hover:bg-accent-700 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   {isAiProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                   <span>{isPt ? 'Extrair' : 'Extract'}</span>
@@ -369,10 +369,10 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           {/* Formulário com os 5 campos obrigatórios (sempre revisado antes de salvar) */}
           <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="text-xs font-bold text-slate-400">
                 {activeTab !== 'manual' ? t.reviewExtracted : t.manualInputTitle}
               </span>
-              <span className="text-[11px] text-cyan-400">{isPt ? 'Todos os campos são obrigatórios' : 'All fields required'}</span>
+              <span className="text-xs text-accent-400">{isPt ? 'Todos os campos são obrigatórios' : 'All fields required'}</span>
             </div>
 
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={isPt ? 'Tipo de lançamento' : 'Entry type'}>
@@ -394,7 +394,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
 
             <div>
               <label htmlFor="tx-title" className="block text-xs font-medium text-slate-300 mb-1">
-                {t.title} <span className="text-cyan-400">*</span>
+                {t.title} <span className="text-accent-400">*</span>
               </label>
               <input
                 id="tx-title"
@@ -413,7 +413,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="tx-date" className="block text-xs font-medium text-slate-300 mb-1">
-                  {t.date} <span className="text-cyan-400">*</span>
+                  {t.date} <span className="text-accent-400">*</span>
                 </label>
                 <input
                   id="tx-date"
@@ -428,7 +428,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
               </div>
               <div>
                 <label htmlFor="tx-amount" className="block text-xs font-medium text-slate-300 mb-1">
-                  {t.amount} ({currency}) <span className="text-cyan-400">*</span>
+                  {t.amount} ({currency}) <span className="text-accent-400">*</span>
                 </label>
                 <input
                   id="tx-amount"
@@ -442,14 +442,14 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                     unmark('amount');
                   }}
                   placeholder="0,00"
-                  className={`${inputClass('amount')} font-mono`}
+                  className={`${inputClass('amount')}`}
                 />
               </div>
             </div>
 
             <div>
               <label htmlFor="tx-category" className="block text-xs font-medium text-slate-300 mb-1">
-                {t.category} <span className="text-cyan-400">*</span>
+                {t.category} <span className="text-accent-400">*</span>
               </label>
               <select
                 id="tx-category"
@@ -470,7 +470,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
 
             <div>
               <label htmlFor="tx-description" className="block text-xs font-medium text-slate-300 mb-1">
-                {t.description} <span className="text-cyan-400">*</span>
+                {t.description} <span className="text-accent-400">*</span>
               </label>
               <textarea
                 id="tx-description"
@@ -488,7 +488,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
 
             {type === 'fixed' && (
               <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-                <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} className="accent-orange-500" />
+                <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} className="accent-fixed-500" />
                 {isPt ? 'Já está pago' : 'Already paid'}
               </label>
             )}
@@ -499,7 +499,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                   type="checkbox"
                   checked={makeRecurring}
                   onChange={(e) => setMakeRecurring(e.target.checked)}
-                  className="accent-cyan-500 mt-0.5"
+                  className="accent-accent-500 mt-0.5"
                 />
                 <span>
                   <strong className="text-fg">{isPt ? 'Repete todo mês' : 'Repeats monthly'}</strong>
@@ -523,7 +523,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
               <button
                 type="submit"
                 disabled={isSubmitting || isAiProcessing}
-                className="flex-1 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                className="flex-1 py-2 rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
               >
                 {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                 <span>{t.save}</span>
