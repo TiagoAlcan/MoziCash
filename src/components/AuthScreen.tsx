@@ -15,7 +15,7 @@ export const AuthScreen: React.FC = () => {
     if (/invalid login credentials/i.test(message)) return 'E-mail ou senha incorretos.';
     if (/email not confirmed/i.test(message)) return 'Confirme seu e-mail pelo link enviado antes de entrar.';
     if (/already registered/i.test(message)) return 'Este e-mail já está cadastrado. Faça login.';
-    if (/password should be at least/i.test(message)) return 'A senha precisa ter pelo menos 6 caracteres.';
+    if (/password should be at least/i.test(message)) return 'A senha precisa ter pelo menos 8 caracteres.';
     if (/rate limit/i.test(message)) return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
     return message;
   };
@@ -117,7 +117,7 @@ export const AuthScreen: React.FC = () => {
                   id="auth-password"
                   type="password"
                   required
-                  minLength={6}
+                  minLength={8}
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

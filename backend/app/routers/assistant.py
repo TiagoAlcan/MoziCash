@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Request
 
 from ..ai import GeminiClient
 from ..categories import match_category, normalize_category
-from ..deps import CurrentUser, get_current_user
+from ..deps import CurrentUser, rate_limit
 from ..parser import parse_text, to_decimal
 from ..schemas import ParseIn
 
@@ -62,7 +62,7 @@ def merge_ai_result(base: dict[str, Any], ai: dict[str, Any] | None, today: date
 async def parse_entry(
     payload: ParseIn,
     request: Request,
-    _user: CurrentUser = Depends(get_current_user),
+    _user: CurrentUser = Depends(rate_limit("assistant", limit=20)),
 ) -> dict:
     today = payload.today or date.today()
     # Aceita a data enviada pelo navegador (fuso local do usuário), com tolerância de 1 dia.
