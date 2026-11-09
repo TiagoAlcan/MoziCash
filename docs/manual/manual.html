@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>MoziCash — Manual do usuário</title>
+<style>
+  /* Fonte guardada junto do manual (licença SIL Open Font License): o PDF não depende de internet. */
+  @font-face { font-family: 'Schibsted Grotesk'; font-weight: 400 800; font-style: normal; src: url('fonts/SchibstedGrotesk-latin.woff2') format('woff2'); }
+  /* Fonte única do manual: gere o PDF com  ./scripts/build-manual.sh  */
+  :root {
+    --ink: #13201a; --muted: #4a5a52; --line: #d9dfda; --paper: #ffffff; --soft: #eef1ec;
+    --accent: #17704a; --accent-soft: #d8ede1; --fixed: #6d5bd0; --variable: #2e6da4; --warn: #845b0d; --warn-soft: #f8ecd0;
+  }
+  @page { size: A4; margin: 18mm 18mm 20mm; @bottom-right { content: counter(page); font: 500 9pt 'Schibsted Grotesk', sans-serif; color: #5a6961; } @bottom-left { content: 'MoziCash · Manual do usuário'; font: 500 9pt 'Schibsted Grotesk', sans-serif; color: #5a6961; } }
+  @page :first { @bottom-right { content: none; } @bottom-left { content: none; } }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 400 10.5pt/1.55 'Schibsted Grotesk', system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+  h1, h2, h3 { letter-spacing: -0.02em; line-height: 1.15; margin: 0; }
+  h2 { font-size: 20pt; font-weight: 800; margin-bottom: 4mm; }
+  h3 { font-size: 13pt; font-weight: 700; margin: 7mm 0 2mm; }
+  p { margin: 0 0 3mm; max-width: 165mm; }
+  strong { font-weight: 700; }
+  .muted { color: var(--muted); }
+  section.chapter { break-before: page; }
+  section.cont { margin-top: 6mm; }
+  h2, h3 { break-after: avoid; }
+  figure img { max-height: 150mm; width: auto; max-width: 100%; margin: 0 auto 0 0; }
+  figure.narrow img { width: auto; max-height: 175mm; }
+  .side { break-inside: auto; }
+  .side > figure, .side > div { break-inside: avoid; }
+
+  /* Capa */
+  .cover { height: 257mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .brand { display: flex; align-items: center; gap: 3mm; font-size: 15pt; font-weight: 800; }
+  .cover h1 { font-size: 40pt; font-weight: 800; line-height: 1.02; letter-spacing: -0.035em; max-width: 150mm; }
+  .cover .lead { font-size: 14pt; color: var(--muted); max-width: 130mm; margin-top: 6mm; }
+  .cover .bar { display: flex; height: 7mm; border-radius: 2mm; overflow: hidden; margin: 10mm 0 3mm; }
+  .cover .bar span:nth-child(1) { flex: 38; background: var(--fixed); }
+  .cover .bar span:nth-child(2) { flex: 22; background: var(--variable); border-left: 1.2mm solid #fff; }
+  .cover .bar span:nth-child(3) { flex: 40; background: #b9dcc8; border-left: 1.2mm solid #fff; }
+  .cover .legend { display: flex; gap: 6mm; font-size: 9.5pt; color: var(--muted); }
+  .cover .legend i { display: inline-block; width: 3mm; height: 3mm; border-radius: .6mm; margin-right: 1.5mm; vertical-align: -0.2mm; }
+  .cover dl { display: grid; grid-template-columns: 32mm 1fr; gap: 2mm 6mm; font-size: 10pt; margin: 0; border-top: 0.3mm solid var(--line); padding-top: 5mm; }
+  .cover dt { color: var(--muted); }
+  .cover dd { margin: 0; font-weight: 600; }
+
+  /* Sumário */
+  .toc ol { list-style: none; padding: 0; margin: 0; counter-reset: toc; }
+  .toc li { counter-increment: toc; display: flex; gap: 4mm; padding: 2.6mm 0; border-bottom: 0.3mm solid var(--line); font-size: 11.5pt; }
+  .toc li::before { content: counter(toc); font-weight: 700; color: var(--accent); width: 6mm; }
+  .toc li span { color: var(--muted); margin-left: auto; font-size: 10pt; }
+
+  /* Passos */
+  ol.steps { list-style: none; padding: 0; margin: 4mm 0; counter-reset: s; }
+  ol.steps > li { counter-increment: s; position: relative; padding-left: 11mm; margin-bottom: 3.5mm; break-inside: avoid; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: -0.4mm; width: 7mm; height: 7mm; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 9.5pt; display: flex; align-items: center; justify-content: center; }
+
+  figure { margin: 4mm 0 6mm; break-inside: avoid; }
+  figure img { display: block; width: 100%; border: 0.3mm solid var(--line); border-radius: 2.5mm; }
+  figure.narrow img { width: 72mm; }
+  figcaption { font-size: 9pt; color: var(--muted); margin-top: 1.8mm; }
+  .side { display: grid; grid-template-columns: 74mm 1fr; gap: 8mm; align-items: start; break-inside: avoid; }
+  .side figure { margin: 0; }
+
+  .note { background: var(--accent-soft); border-radius: 2.5mm; padding: 3.5mm 4.5mm; margin: 4mm 0; break-inside: avoid; }
+  .note.warn { background: var(--warn-soft); }
+  .note p { margin: 0; }
+  .note strong:first-child { display: block; margin-bottom: 1mm; }
+
+  table { width: 100%; border-collapse: collapse; margin: 3mm 0 5mm; font-size: 10pt; break-inside: avoid; }
+  th, td { text-align: left; padding: 2.2mm 3mm; border-bottom: 0.3mm solid var(--line); vertical-align: top; }
+  th { font-weight: 700; background: var(--soft); }
+  .dot { display: inline-block; width: 2.6mm; height: 2.6mm; border-radius: 50%; margin-right: 1.6mm; vertical-align: 0; }
+  kbd { font: 600 9pt 'Schibsted Grotesk', sans-serif; border: 0.3mm solid var(--line); border-bottom-width: 0.6mm; border-radius: 1mm; padding: 0.2mm 1.4mm; background: var(--soft); }
+  .faq dt { font-weight: 700; margin-top: 4mm; }
+  .faq dd { margin: 1mm 0 0; color: var(--ink); }
+</style>
+</head>
+<body>
+
+<!-- ================================================================ Capa -->
+<section class="cover">
+  <div class="brand">
+    <svg viewBox="0 0 28 18" width="38" height="24" aria-hidden="true"><rect x="1" y="1" width="26" height="16" rx="2.5" fill="#1e8a5a"/><circle cx="14" cy="9" r="4" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M5 5v8M23 5v8" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></svg>
+    MoziCash
+  </div>
+  <div>
+    <h1>Manual do usuário</h1>
+    <p class="lead">Do primeiro acesso ao uso do dia a dia: como saber, em qualquer dia do mês, quanto você ainda pode gastar.</p>
+    <div class="bar"><span></span><span></span><span></span></div>
+    <div class="legend"><span><i style="background:#6d5bd0"></i>Gastos fixos</span><span><i style="background:#2e6da4"></i>Gastos variáveis</span><span><i style="background:#b9dcc8"></i>Ainda livre</span></div>
+  </div>
+  <dl>
+    <dt>Endereço do app</dt><dd>https://mozicash.vercel.app</dd>
+    <dt>Funciona em</dt><dd>Celular e computador, pelo navegador. Não precisa instalar nada.</dd>
+    <dt>Versão</dt><dd>Novembro de 2026</dd>
+  </dl>
+</section>
+
+<!-- ================================================================ Sumário -->
+<section class="chapter toc">
+  <h2>Conteúdo</h2>
+  <ol>
+    <li>Antes de começar: quatro palavras do app <span>o que é receita, fixo, variável e saldo livre</span></li>
+    <li>Primeiro acesso <span>criar a conta e confirmar o e-mail</span></li>
+    <li>Primeiros passos <span>receita, gastos fixos e o primeiro gasto</span></li>
+    <li>Registrar um gasto <span>por texto, por voz ou preenchendo</span></li>
+    <li>A tela Resumo <span>quanto ainda dá para gastar</span></li>
+    <li>Lançamentos, limites e economia <span>as outras abas</span></li>
+    <li>No celular <span>e outras preferências</span></li>
+    <li>Dúvidas frequentes <span>quando algo não sai como esperado</span></li>
+  </ol>
+</section>
+
+<!-- ================================================================ 1 -->
+<section class="chapter">
+  <h2>1. Antes de começar: quatro palavras do app</h2>
+  <p>O MoziCash separa o seu dinheiro em três tipos. Essa separação é o que permite calcular quanto ainda sobra no mês.</p>
+  <table>
+    <tr><th style="width:38mm">Tipo</th><th>O que é</th><th style="width:52mm">Exemplos</th></tr>
+    <tr><td><span class="dot" style="background:#1e8a5a"></span><strong>Receita</strong></td><td>Dinheiro que entra.</td><td>Salário, pró-labore, freelance.</td></tr>
+    <tr><td><span class="dot" style="background:#6d5bd0"></span><strong>Gasto fixo</strong></td><td>Conta que se repete todo mês, com valor previsível.</td><td>Aluguel, internet, plano de saúde, assinaturas.</td></tr>
+    <tr><td><span class="dot" style="background:#2e6da4"></span><strong>Gasto variável</strong></td><td>Gasto do dia a dia, que muda de mês para mês.</td><td>Almoço, mercado, combustível, lazer.</td></tr>
+  </table>
+  <p>Com isso, o app mostra o número mais importante, o <strong>quanto você ainda pode gastar</strong>: tudo o que entrou no mês, menos os gastos fixos, menos os variáveis já feitos.</p>
+  <div class="note"><p><strong>As cores se repetem no app inteiro.</strong> Verde é receita e saldo livre, violeta é gasto fixo e azul é gasto variável. Ocre indica atenção (perto de um limite) e vermelho indica que um limite foi estourado.</p></div>
+</section>
+
+<!-- ================================================================ 2 -->
+<section class="chapter">
+  <h2>2. Primeiro acesso</h2>
+  <p>Você precisa de um e-mail que consiga abrir agora, porque o app envia um link de confirmação.</p>
+
+  <div class="side">
+    <figure><img src="img/01-criar-conta.jpg" alt="Tela Criar conta com e-mail e senha preenchidos"><figcaption>Tela de cadastro. O sinal verde indica que a senha já tem o tamanho certo.</figcaption></figure>
+    <div>
+      <h3 style="margin-top:0">Criar a conta</h3>
+      <ol class="steps">
+        <li>Abra <strong>mozicash.vercel.app</strong>. Na primeira visita, a tela já abre em <strong>Criar conta</strong>.</li>
+        <li>Digite seu <strong>e-mail</strong>.</li>
+        <li>Crie uma <strong>senha com pelo menos 8 caracteres</strong>. O aviso abaixo do campo fica verde quando o tamanho estiver bom. Toque no ícone de olho para conferir o que digitou.</li>
+        <li>Toque em <strong>Criar conta</strong>.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="side" style="margin-top:6mm">
+    <figure><img src="img/02-confirme-email.jpg" alt="Tela Confirme seu e-mail com botão de reenvio"><figcaption>Depois do cadastro, o app mostra para qual e-mail enviou o link.</figcaption></figure>
+    <div>
+      <h3 style="margin-top:0">Confirmar o e-mail</h3>
+      <ol class="steps" start="5">
+        <li>Abra a sua caixa de entrada e procure a mensagem de confirmação.</li>
+        <li>Toque no <strong>link de confirmação</strong>. O navegador volta para o MoziCash e você já entra na conta.</li>
+      </ol>
+      <div class="note warn"><p><strong>O e-mail não chegou?</strong>Espere 2 minutos e olhe as pastas de spam e promoções. Se não estiver lá, toque em <strong>Reenviar e-mail</strong> (o botão libera depois de 60 segundos).</p></div>
+      <p class="muted">Se você confirmou em outro aparelho, volte aqui e toque em <strong>Já confirmei, quero entrar</strong>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="cont">
+  <h3 style="margin-top:0">Entrar nas próximas vezes</h3>
+  <div class="side">
+    <figure><img src="img/03-entrar.jpg" alt="Tela Entrar"><figcaption>No aparelho em que você já entrou, a tela abre direto em Entrar.</figcaption></figure>
+    <div>
+      <ol class="steps">
+        <li>Abra o app. A aba <strong>Entrar</strong> já vem selecionada.</li>
+        <li>Digite e-mail e senha e toque em <strong>Entrar</strong>.</li>
+      </ol>
+      <h3>Esqueci minha senha</h3>
+      <ol class="steps">
+        <li>Na aba Entrar, toque em <strong>Esqueci minha senha</strong>.</li>
+        <li>Digite o e-mail da conta e toque em <strong>Enviar link</strong>.</li>
+        <li>Abra o e-mail, toque no link e crie a nova senha. Depois de salvar, você entra direto no app.</li>
+      </ol>
+      <p class="muted">A sessão continua aberta no aparelho até você tocar no botão de sair (ícone de porta, no topo).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 3 -->
+<section class="chapter">
+  <h2>3. Primeiros passos</h2>
+  <p>No primeiro acesso, a tela Resumo mostra o quadro <strong>Primeiros passos</strong>, com três tarefas. Elas levam poucos minutos e são feitas uma vez só. O botão em verde é sempre o próximo passo.</p>
+  <figure><img src="img/04-primeiros-passos.jpg" alt="Quadro Primeiros passos com três tarefas"><figcaption>O quadro some sozinho quando as três tarefas estão feitas. Para escondê-lo antes, toque em Pular.</figcaption></figure>
+
+  <h3>Passo 1: cadastre sua receita do mês</h3>
+  <ol class="steps">
+    <li>Toque em <strong>Cadastrar receita</strong>. O app abre a aba <strong>Recorrentes</strong> com o formulário pronto.</li>
+    <li>Preencha <strong>Título</strong> (ex.: Salário), <strong>Categoria</strong>, <strong>Valor mensal</strong>, <strong>Dia do recebimento</strong> e uma <strong>Descrição</strong> curta.</li>
+    <li>Toque em <strong>Salvar</strong>.</li>
+  </ol>
+</section>
+
+<section class="cont">
+  <figure><img src="img/05-cadastrar-receita.jpg" alt="Formulário Novo recorrente na aba Recorrentes"><figcaption>Aba Recorrentes: o formulário fica no topo e a lista dos itens cadastrados fica logo abaixo.</figcaption></figure>
+  <div class="note"><p><strong>Por que “recorrente”?</strong>Você cadastra uma vez. Todo mês, o MoziCash sugere esse lançamento no Resumo e você só confirma, ajustando o valor se ele mudou. Nada é lançado sem a sua confirmação.</p></div>
+
+  <h3>Passo 2: cadastre seus gastos fixos</h3>
+  <p>Toque em <strong>Cadastrar gasto fixo</strong> e repita o mesmo formulário para cada conta mensal: aluguel, condomínio, internet, plano de saúde, assinaturas. Em vez do dia do recebimento, informe o <strong>dia do vencimento</strong>. Para incluir outro item depois, use <strong>Adicionar</strong> na lista da aba Recorrentes.</p>
+</section>
+
+<section class="cont">
+  <h3 style="margin-top:0">Passo 3: registre um gasto do dia a dia</h3>
+  <p>Toque em <strong>Registrar gasto</strong>. O capítulo seguinte mostra como isso funciona. Com os dois primeiros passos feitos, o Resumo já mostra quanto está livre no mês:</p>
+  <figure><img src="img/07-primeiros-passos-2.jpg" alt="Primeiros passos com 2 de 3 concluídos"><figcaption>Com dois de três passos feitos, o topo do Resumo já calcula o valor livre do mês.</figcaption></figure>
+</section>
+
+<!-- ================================================================ 4 -->
+<section class="chapter">
+  <h2>4. Registrar um gasto</h2>
+  <p>Toque em <strong>Novo lançamento</strong> (botão verde no topo) ou use a barra <strong>Gastou agora?</strong> do Resumo. Existem três jeitos de registrar:</p>
+  <table>
+    <tr><th style="width:30mm">Jeito</th><th>Como funciona</th><th style="width:48mm">Melhor para</th></tr>
+    <tr><td><strong>Chat</strong></td><td>Você escreve uma frase e o app preenche os campos.</td><td>A maioria dos gastos.</td></tr>
+    <tr><td><strong>Voz</strong></td><td>Você fala a frase; o app transcreve e preenche.</td><td>Quando está na rua, com pressa.</td></tr>
+    <tr><td><strong>Manual</strong></td><td>Você preenche cada campo.</td><td>Correções e casos especiais.</td></tr>
+  </table>
+
+  <h3>Pelo chat</h3>
+  <ol class="steps">
+    <li>Na aba <strong>Chat</strong>, escreva do seu jeito: “almoço 32 reais no restaurante do trabalho”, “uber 18,50 ontem”, “recebi 800 de freela”.</li>
+    <li>Toque em <strong>Extrair</strong>. O app identifica o tipo, o título, a data, o valor e a categoria.</li>
+    <li>Confira os campos. Se algum ficar destacado, ele precisa ser preenchido.</li>
+    <li>Toque em <strong>Salvar lançamento</strong>.</li>
+  </ol>
+  <figure><img src="img/09-registrar-chat-preenchido.jpg" alt="Formulário preenchido a partir da frase"><figcaption>A frase vira um lançamento pronto para revisar. A frase original fica guardada na descrição.</figcaption></figure>
+</section>
+
+<section class="cont">
+  <h3 style="margin-top:0">Pela voz</h3>
+  <ol class="steps">
+    <li>Toque em <strong>Falar</strong> (no Resumo) ou na aba <strong>Voz</strong> do formulário.</li>
+    <li>Na primeira vez, o navegador pede permissão para usar o microfone. Toque em <strong>Permitir</strong>.</li>
+    <li>Fale a frase e toque de novo no botão para parar. Depois, revise e salve como no chat.</li>
+  </ol>
+  <div class="note warn"><p><strong>Voz depende do navegador.</strong>Funciona no Chrome, no Edge e no Safari. No Firefox, use o chat.</p></div>
+
+  <h3>Alertas de limite</h3>
+  <p>Se você definiu limites (capítulo 6), o app avisa ao salvar um gasto que deixa uma categoria acima de 75% do limite ou que estoura o limite.</p>
+
+  <h3>Corrigir ou apagar</h3>
+  <p>Na aba <strong>Lançamentos</strong>, toque no lápis para editar ou na lixeira para apagar. A exclusão pede confirmação.</p>
+</section>
+
+<!-- ================================================================ 5 -->
+<section class="chapter">
+  <h2>5. A tela Resumo</h2>
+  <p>É a tela inicial. De cima para baixo:</p>
+  <ol class="steps">
+    <li><strong>Quanto você ainda pode gastar</strong> até o fim do mês e quanto isso dá por dia. Se os gastos passarem da receita, o valor aparece em vermelho.</li>
+    <li><strong>A barra do mês</strong>: violeta para os fixos, azul para os variáveis e verde-claro para o que ainda está livre.</li>
+    <li><strong>Os números do mês</strong>: receitas, gastos fixos (com o que falta pagar), gastos variáveis (com a média por dia), quanto você está poupando e a previsão para o fim do mês no ritmo atual.</li>
+    <li><strong>Lançamentos recorrentes para confirmar</strong>: confira o valor de cada item e toque no ✓, ou em <strong>Lançar todos</strong>.</li>
+    <li><strong>Gastou agora?</strong>: atalho para registrar por voz ou por texto.</li>
+    <li><strong>Como o mês andou</strong>: o gráfico dia a dia ou por categoria, mais as observações do mês.</li>
+  </ol>
+</section>
+
+<section class="cont">
+  <figure><img src="img/10-resumo.jpg" alt="Tela Resumo completa"><figcaption>Resumo de um mês em andamento.</figcaption></figure>
+  <p><strong>Trocar de mês:</strong> use as setas ao lado do nome do mês, no topo da tela. Para voltar, toque em <strong>Voltar ao mês atual</strong>. Todos os números, gráficos e limites mostram só o mês escolhido.</p>
+</section>
+
+<!-- ================================================================ 6 -->
+<section class="chapter">
+  <h2>6. Lançamentos, limites e economia</h2>
+  <h3 style="margin-top:0">Lançamentos</h3>
+  <p>A lista completa do mês. Você pode buscar por texto, filtrar por tipo ou categoria, marcar um gasto fixo como <strong>pago</strong>, editar e apagar.</p>
+  <figure><img src="img/11-lancamentos.jpg" alt="Aba Lançamentos"><figcaption>Use <strong>CSV</strong> para abrir em planilha (Excel, Google Planilhas) e <strong>PDF</strong> para um relatório do mês.</figcaption></figure>
+</section>
+
+<section class="cont">
+  <h3 style="margin-top:0">Limites</h3>
+  <ol class="steps">
+    <li>Escolha a <strong>Categoria</strong>, ou o <strong>Teto global de despesas</strong> para limitar o total do mês.</li>
+    <li>Digite o <strong>Limite mensal</strong> e toque em <strong>Definir limite</strong>.</li>
+  </ol>
+  <figure><img src="img/12-limites.jpg" alt="Aba Limites com barras de progresso"><figcaption>Verde: abaixo de 75% do limite. Ocre: entre 75% e 99%. Vermelho: limite estourado, com o valor excedente.</figcaption></figure>
+</section>
+
+<section class="cont">
+  <h3 style="margin-top:0">Onde economizar</h3>
+  <p>Sugestões a partir dos seus gastos do mês, com quanto cada uma pode economizar por mês e o que fazer. Toque em <strong>Atualizar análise</strong> depois de registrar novos gastos.</p>
+  <figure><img src="img/13-onde-economizar.jpg" alt="Aba Onde economizar"><figcaption>As sugestões usam apenas os totais por categoria. Seus lançamentos individuais e seu e-mail não são enviados.</figcaption></figure>
+</section>
+
+<!-- ================================================================ 7 -->
+<section class="chapter">
+  <h2>7. No celular</h2>
+  <div class="side">
+    <figure class="narrow"><img src="img/14-celular.jpg" alt="Resumo no celular"><figcaption>O Resumo no celular.</figcaption></figure>
+    <div>
+      <p>No celular, as abas ficam numa faixa logo abaixo do topo; deslize para o lado para ver todas.</p>
+      <h3>Atalho na tela inicial</h3>
+      <p>Para abrir o MoziCash como um app:</p>
+      <ol class="steps">
+        <li><strong>Android (Chrome):</strong> menu <kbd>⋮</kbd> → <strong>Adicionar à tela inicial</strong>.</li>
+        <li><strong>iPhone (Safari):</strong> botão Compartilhar → <strong>Adicionar à Tela de Início</strong>.</li>
+      </ol>
+      <h3>Preferências (topo da tela)</h3>
+      <table>
+        <tr><td style="width:24mm"><strong>R$</strong></td><td>Símbolo da moeda exibida. Só muda a exibição; não converte valores.</td></tr>
+        <tr><td><strong>PT / EN</strong></td><td>Idioma do app.</td></tr>
+        <tr><td><strong>Lua / sol</strong></td><td>Tema escuro ou claro.</td></tr>
+        <tr><td><strong>Porta</strong></td><td>Sair da conta neste aparelho.</td></tr>
+      </table>
+      <p class="muted">As preferências ficam salvas na sua conta e valem em qualquer aparelho.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ 8 -->
+<section class="chapter">
+  <h2>8. Dúvidas frequentes</h2>
+  <dl class="faq">
+    <dt>O e-mail de confirmação não chegou.</dt>
+    <dd>Olhe as pastas de spam e promoções e espere alguns minutos. Na tela “Confirme seu e-mail”, toque em <strong>Reenviar e-mail</strong>. Se você fechou essa tela, tente entrar: o app avisa que o e-mail não foi confirmado e mostra o botão <strong>Reenviar link de confirmação</strong>.</dd>
+
+    <dt>Aparece “Este e-mail já tem conta”.</dt>
+    <dd>Use a aba <strong>Entrar</strong>. Se não lembrar a senha, use <strong>Esqueci minha senha</strong>.</dd>
+
+    <dt>Aparece “E-mail ou senha incorretos”.</dt>
+    <dd>Confira se o e-mail está certo e use o ícone de olho para ver a senha que digitou. A senha diferencia letras maiúsculas e minúsculas.</dd>
+
+    <dt>O app entendeu errado a minha frase.</dt>
+    <dd>Corrija o campo antes de salvar. Frases com o valor e o que foi comprado funcionam melhor, como “mercado 230 reais”.</dd>
+
+    <dt>Aparece “Muitas solicitações seguidas”.</dt>
+    <dd>Por segurança, o app limita quantas vezes por minuto é possível interpretar frases, gerar sugestões ou baixar PDFs. Espere os segundos indicados e tente de novo.</dd>
+
+    <dt>Um gasto fixo não apareceu para confirmar.</dt>
+    <dd>Na aba <strong>Recorrentes</strong>, confira se o item está ativo (não pausado). Ele aparece no Resumo até ser confirmado no mês.</dd>
+
+    <dt>Meus dados estão seguros?</dt>
+    <dd>Cada conta só enxerga os próprios dados, e essa regra é aplicada pelo próprio banco de dados. A conexão é sempre criptografada (HTTPS). Para as sugestões de economia, o app envia à IA só totais por categoria, nunca a lista de lançamentos nem o seu e-mail.</dd>
+  </dl>
+</section>
+
+</body>
+</html>
