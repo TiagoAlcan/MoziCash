@@ -50,7 +50,7 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
 
   // Briefing 1: Regra 50-30-20
   const item1: DetailModalData = {
-    title: isPt ? 'Equilíbrio da Regra 50-30-20' : '50-30-20 Rule Balance',
+    title: isPt ? 'Regra 50-30-20' : '50-30-20 Rule Balance',
     badge: `${fixedRatio.toFixed(0)}% ${isPt ? 'Fixos' : 'Fixed'}`,
     badgeType: fixedRatio <= 50 ? 'safe' : 'warning',
     summaryText:
@@ -88,7 +88,7 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
 
   // Briefing 2: Ritmo Diário
   const item2: DetailModalData = {
-    title: isPt ? 'Ritmo Diário de Consumo' : 'Daily Spend Velocity',
+    title: isPt ? 'Ritmo de gastos por dia' : 'Daily Spend Velocity',
     badge: `${formatCurrency(dailySpendAverage, currency, lang)}/${isPt ? 'dia' : 'day'}`,
     badgeType: 'info',
     summaryText: isPt
@@ -121,7 +121,7 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
   // Briefing 3: Maior Centro de Custo
   const topCatPct = summary.total_expenses > 0 ? (topCategoryAmount / summary.total_expenses) * 100 : 0;
   const item3: DetailModalData = {
-    title: isPt ? 'Maior Centro de Custo' : 'Largest Cost Center',
+    title: isPt ? 'Onde mais gastou' : 'Largest Cost Center',
     badge: topCategory || 'N/A',
     badgeType: 'info',
     summaryText: topCategory
@@ -171,7 +171,7 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
             </h3>
           </div>
           <span className="text-xs text-slate-400">
-            {isPt ? 'Clique para expandir' : 'Click to inspect'}
+            {isPt ? 'Toque para ver detalhes' : 'Click to inspect'}
           </span>
         </div>
 

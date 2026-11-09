@@ -9,6 +9,8 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import time
+from collections import deque
 from datetime import date
 from typing import Any, Optional
 
@@ -41,10 +43,61 @@ class _AiInsights(BaseModel):
     insights: list[_AiInsight]
 
 
+_RETRYABLE = {429, 500, 503}  # cota estourada, erro interno, modelo sobrecarregado
+_COOLDOWN_SECONDS = 60
+
+
+def _status_of(exc: Exception) -> Optional[int]:
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    return code if isinstance(code, int) else None
+
+
+class ModelRouter:
+    """Escolhe entre Gemini Flash e Flash Lite para equilibrar qualidade e custo.
+
+    - Volume baixo: Flash, até ``flash_rpm`` chamadas na janela de 60 s.
+    - Acima disso: Flash Lite (mais barato, limites de uso maiores).
+    - Se um modelo responder com cota estourada/sobrecarga, ele fica 60 s de
+      fora e a chamada é refeita no outro.
+
+    Os contadores ficam na memória de cada instância do servidor.
+    """
+
+    def __init__(self, flash: str, lite: str, flash_rpm: int, clock=time.monotonic):
+        self.flash, self.lite = flash, lite
+        self.flash_rpm = max(0, flash_rpm)
+        self._clock = clock
+        self._flash_calls: deque[float] = deque()
+        self._cooldown_until: dict[str, float] = {}
+
+    def _available(self, model: str) -> bool:
+        return self._cooldown_until.get(model, 0) <= self._clock()
+
+    def plan(self) -> list[str]:
+        """Ordem de modelos a tentar nesta chamada (o primeiro é o preferido)."""
+        now = self._clock()
+        while self._flash_calls and self._flash_calls[0] <= now - 60:
+            self._flash_calls.popleft()
+        flash_ok = self.flash != self.lite and self._available(self.flash) and len(self._flash_calls) < self.flash_rpm
+        order = [self.flash, self.lite] if flash_ok else [self.lite, self.flash]
+        if self.flash == self.lite:
+            order = [self.flash]
+        return [m for m in order if self._available(m)] or [self.lite]
+
+    def record_call(self, model: str) -> None:
+        if model == self.flash:
+            self._flash_calls.append(self._clock())
+
+    def record_failure(self, model: str, status: Optional[int]) -> None:
+        if status in _RETRYABLE:
+            self._cooldown_until[model] = self._clock() + _COOLDOWN_SECONDS
+
+
 class GeminiClient:
     def __init__(self, settings: Settings):
         self._settings = settings
         self._client = None
+        self.router = ModelRouter(settings.gemini_model, settings.gemini_lite_model, settings.gemini_flash_rpm)
         if settings.ai_enabled:
             try:
                 from google import genai
@@ -62,23 +115,31 @@ class GeminiClient:
             return None
         from google.genai import types
 
-        try:
-            response = await asyncio.wait_for(
-                self._client.aio.models.generate_content(
-                    model=self._settings.gemini_model,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        response_mime_type="application/json",
-                        response_schema=schema,
-                        temperature=0.2,
-                    ),
-                ),
-                timeout=self._settings.ai_timeout_seconds,
-            )
-            return json.loads(response.text or "{}")
-        except Exception as exc:
-            log.warning("Falha na chamada ao Gemini (%s): %s", type(exc).__name__, exc)
-            return None
+        config = types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=schema,
+            temperature=0.2,
+        )
+        deadline = time.monotonic() + self._settings.ai_timeout_seconds
+        for model in self.router.plan():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0.5:
+                break
+            self.router.record_call(model)
+            try:
+                response = await asyncio.wait_for(
+                    self._client.aio.models.generate_content(model=model, contents=prompt, config=config),
+                    timeout=remaining,
+                )
+                log.info("Gemini respondeu com %s", model)
+                return json.loads(response.text or "{}")
+            except Exception as exc:
+                status = _status_of(exc)
+                self.router.record_failure(model, status)
+                log.warning("Falha no Gemini %s (%s %s): %s", model, type(exc).__name__, status or "", exc)
+                if status not in _RETRYABLE:
+                    break  # erro que outro modelo não resolveria (ex.: chave inválida, resposta mal formada)
+        return None
 
     async def parse_transaction(self, text: str, today: date, lang: str) -> Optional[dict[str, Any]]:
         categories = json.dumps(CATEGORIES, ensure_ascii=False)
