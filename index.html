@@ -3,7 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MoziCash - Gestão Financeira Inteligente</title>
+    <meta name="theme-color" content="#eef1ec" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1713" media="(prefers-color-scheme: dark)" />
+    <title>MoziCash</title>
     <meta name="description" content="Aplicativo inteligente de gestão financeira pessoal e controle de gastos com assistente por voz e chat, limites orçamentários, gráficos e exportação." />
     <meta property="og:title" content="MoziCash - Gestão Financeira Inteligente" />
     <meta property="og:description" content="Aplicativo inteligente de gestão financeira pessoal e controle de gastos com assistente por voz e chat, limites orçamentários, gráficos e exportação." />
@@ -20,9 +22,9 @@
         document.documentElement.classList.toggle('dark', !light);
       })();
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   </head>
-  <body class="bg-app text-fg font-['Plus_Jakarta_Sans',sans-serif] antialiased selection:bg-cyan-500/20 min-h-screen">
+  <body class="bg-app text-fg font-sans antialiased min-h-screen">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

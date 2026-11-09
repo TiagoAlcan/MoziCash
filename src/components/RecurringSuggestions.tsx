@@ -35,13 +35,15 @@ export const RecurringSuggestions: React.FC<Props> = ({ pending, month, currency
   };
 
   return (
-    <div className="rounded-xl border border-emerald-500/30 bg-gradient-to-r from-emerald-950/30 via-surface to-sunken p-4 sm:p-5">
+    <div className="rounded-xl border border-income-500/30 bg-income-950/50 p-4 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
         <div>
-          <h3 className="text-sm font-bold text-fg flex items-center gap-2">
-            <CalendarCheck className="w-4 h-4 text-emerald-400" />
+          <h3 className="text-lg font-bold tracking-tight text-fg flex items-center gap-2">
+            <CalendarCheck className="w-4 h-4 text-income-400" />
             {isPt
-              ? `${pending.length} lançamento(s) recorrente(s) para ${formatMonthLabel(month, lang)}`
+              ? pending.length === 1
+                ? `1 lançamento recorrente para ${formatMonthLabel(month, lang)}`
+                : `${pending.length} lançamentos recorrentes para ${formatMonthLabel(month, lang)}`
               : `${pending.length} recurring entr${pending.length === 1 ? 'y' : 'ies'} for ${formatMonthLabel(month, lang)}`}
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -59,7 +61,7 @@ export const RecurringSuggestions: React.FC<Props> = ({ pending, month, currency
           <button
             onClick={() => confirm(pending.map((p) => p.id), 'all')}
             disabled={busy !== null}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-income-600 hover:bg-income-500 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
           >
             {busy === 'all' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
             {isPt ? 'Lançar todos' : 'Add all'}
@@ -71,11 +73,11 @@ export const RecurringSuggestions: React.FC<Props> = ({ pending, month, currency
         {pending.map((item) => (
           <li key={item.id} className="py-2 flex items-center justify-between gap-3">
             <div className="min-w-0 flex items-center gap-2">
-              <Repeat className={`w-3.5 h-3.5 shrink-0 ${item.type === 'income' ? 'text-emerald-400' : 'text-orange-400'}`} />
+              <Repeat className={`w-3.5 h-3.5 shrink-0 ${item.type === 'income' ? 'text-income-400' : 'text-fixed-400'}`} />
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-fg truncate">{item.title}</div>
-                <div className="text-[11px] text-slate-400 truncate">
-                  {item.category} · {isPt ? 'dia' : 'day'} {item.day_of_month}
+                <div className="text-xs text-slate-400 truncate">
+                  {item.category}, {isPt ? 'dia' : 'day'} {item.day_of_month}
                 </div>
               </div>
             </div>
@@ -87,13 +89,13 @@ export const RecurringSuggestions: React.FC<Props> = ({ pending, month, currency
                 aria-label={isPt ? `Valor de ${item.title}` : `Amount for ${item.title}`}
                 value={amounts[item.id] ?? ''}
                 onChange={(e) => setAmounts({ ...amounts, [item.id]: Number(e.target.value) })}
-                className="w-28 bg-app border border-ink/10 rounded-lg px-2 py-1 text-xs text-fg font-mono text-right focus:outline-none focus:border-emerald-500"
+                className="w-28 bg-app border border-ink/10 rounded-lg px-2 py-1 text-xs text-fg text-right focus:outline-none focus:border-income-500"
                 title={formatCurrency(item.amount, currency, lang)}
               />
               <button
                 onClick={() => confirm([item.id], item.id)}
                 disabled={busy !== null}
-                className="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 cursor-pointer disabled:opacity-50"
+                className="p-1.5 rounded-lg bg-income-500/15 text-income-300 hover:bg-income-500/25 cursor-pointer disabled:opacity-50"
                 title={isPt ? 'Lançar' : 'Add'}
               >
                 {busy === item.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}

@@ -156,7 +156,7 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
     },
     recommendation: isPt
       ? 'Defina um teto orçamentário específico para esta categoria na aba de Orçamentos.'
-      : 'Set a dedicated spending limit for this category under Budgets & Alerts.',
+      : 'Set a dedicated spending limit for this category under Limits.',
   };
 
   return (
@@ -165,12 +165,12 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-ink/5">
           <div className="flex items-center gap-2">
-            <Lightbulb className="w-4 h-4 text-cyan-400" />
-            <h3 className="text-sm font-bold text-fg tracking-tight">
-              {isPt ? 'Dicas & Observações' : 'Insights & Briefing'}
+            <Lightbulb className="w-4 h-4 text-accent-400" />
+            <h3 className="text-lg font-bold tracking-tight text-fg tracking-tight">
+              {isPt ? 'Observações do mês' : 'This month at a glance'}
             </h3>
           </div>
-          <span className="text-[11px] text-slate-400">
+          <span className="text-xs text-slate-400">
             {isPt ? 'Clique para expandir' : 'Click to inspect'}
           </span>
         </div>
@@ -184,22 +184,22 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
           >
             <div className="flex items-center justify-between gap-2 mb-1">
               <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                <PieChart className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                <PieChart className="w-3.5 h-3.5 text-accent-400 shrink-0" />
                 <span className="truncate">{item1.title}</span>
               </span>
               <span
-                className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded shrink-0 ${
-                  fixedRatio <= 50 ? 'text-emerald-400 bg-emerald-500/10' : 'text-amber-400 bg-amber-500/10'
+                className={`text-xs font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                  fixedRatio <= 50 ? 'text-income-400 bg-income-500/10' : 'text-warn-400 bg-warn-500/10'
                 }`}
               >
                 {item1.badge}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] text-slate-400 truncate">
+              <p className="text-xs text-slate-400 truncate">
                 {item1.summaryText}
               </p>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-400 transition-colors shrink-0" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-accent-400 transition-colors shrink-0" />
             </div>
           </div>
 
@@ -210,18 +210,18 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
           >
             <div className="flex items-center justify-between gap-2 mb-1">
               <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                <TrendingUp className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <TrendingUp className="w-3.5 h-3.5 text-accent-400 shrink-0" />
                 <span className="truncate">{item2.title}</span>
               </span>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded text-cyan-400 bg-cyan-500/10 shrink-0">
+              <span className="text-xs font-bold px-1.5 py-0.5 rounded text-accent-400 bg-accent-500/10 shrink-0">
                 {item2.badge}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] text-slate-400 truncate">
+              <p className="text-xs text-slate-400 truncate">
                 {item2.summaryText}
               </p>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-400 transition-colors shrink-0" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-accent-400 transition-colors shrink-0" />
             </div>
           </div>
 
@@ -232,30 +232,30 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
           >
             <div className="flex items-center justify-between gap-2 mb-1">
               <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                <Compass className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                <Compass className="w-3.5 h-3.5 text-accent-400 shrink-0" />
                 <span className="truncate">{item3.title}</span>
               </span>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded text-indigo-300 bg-indigo-500/10 shrink-0">
+              <span className="text-xs font-bold px-1.5 py-0.5 rounded text-accent-300 bg-accent-500/10 shrink-0">
                 {item3.badge}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] text-slate-400 truncate">
+              <p className="text-xs text-slate-400 truncate">
                 {item3.summaryText}
               </p>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-400 transition-colors shrink-0" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-accent-400 transition-colors shrink-0" />
             </div>
           </div>
         </div>
 
         {/* Footer Quick Action */}
-        <div className="pt-2 border-t border-ink/5 flex items-center justify-between text-[11px]">
+        <div className="pt-2 border-t border-ink/5 flex items-center justify-between text-xs">
           <span className="text-slate-400">{isPt ? 'Limites de gastos:' : 'Spending limits:'}</span>
           <button
             onClick={onOpenBudgets}
-            className="text-cyan-400 hover:text-cyan-300 font-semibold cursor-pointer underline"
+            className="text-accent-400 hover:text-accent-300 font-semibold cursor-pointer underline"
           >
-            {isPt ? 'Gerenciar Tetos →' : 'Manage Caps →'}
+            {isPt ? 'Gerenciar limites' : 'Manage limits'}
           </button>
         </div>
       </div>
@@ -266,7 +266,7 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
           <div className="bg-surface border border-ink/10 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl relative">
             <div className="flex items-start justify-between">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 block mb-0.5">
+                <span className="text-xs font-bold text-accent-400 block mb-0.5">
                   {isPt ? 'Diagnóstico Financeiro Detalhado' : 'In-depth Financial Diagnosis'}
                 </span>
                 <h4 className="text-base font-bold text-fg">
@@ -288,26 +288,26 @@ export const TipsAndObservations: React.FC<TipsAndObservationsProps> = ({
             {/* Metrics Grid */}
             <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-ink/[0.02] border border-ink/5">
               <div>
-                <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+                <span className="text-xs font-semibold text-slate-400 block">
                   {selectedDetail.metric1.label}
                 </span>
-                <span className="text-sm font-bold font-mono text-cyan-400 tabular-nums">
+                <span className="text-sm font-bold text-accent-400">
                   {selectedDetail.metric1.value}
                 </span>
               </div>
               <div>
-                <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+                <span className="text-xs font-semibold text-slate-400 block">
                   {selectedDetail.metric2.label}
                 </span>
-                <span className="text-sm font-bold font-mono text-emerald-400 tabular-nums">
+                <span className="text-sm font-bold text-income-400">
                   {selectedDetail.metric2.value}
                 </span>
               </div>
             </div>
 
             {/* Recommendation Box */}
-            <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs">
-              <span className="font-bold text-cyan-300 block mb-1">
+            <div className="p-3 rounded-xl bg-accent-500/10 border border-accent-500/20 text-xs">
+              <span className="font-bold text-accent-300 block mb-1">
                 {isPt ? '💡 Recomendação Prática:' : '💡 Actionable Recommendation:'}
               </span>
               <span className="text-slate-200 leading-relaxed">

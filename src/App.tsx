@@ -18,7 +18,7 @@ import type {
 import { EMPTY_SUMMARY } from './types/financial.ts';
 import { supabase } from './lib/supabase.ts';
 import { api } from './services/api.ts';
-import { formatCurrency, translations } from './services/i18n.ts';
+import { formatCurrency } from './services/i18n.ts';
 import { currentMonth, formatMonthLabel, shiftMonth } from './utils/dates.ts';
 
 import { AuthScreen } from './components/AuthScreen.tsx';
@@ -77,7 +77,6 @@ export default function App() {
   const [recurringAutoOpen, setRecurringAutoOpen] = useState<RecurringType | null>(null);
 
   const isPt = lang === 'pt';
-  const t = translations[lang];
 
   // ---------------------------------------------------------------- Sessão
   useEffect(() => {
@@ -311,7 +310,7 @@ export default function App() {
   if (!authReady) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-app">
-        <Loader2 className="w-6 h-6 text-cyan-400 animate-spin" />
+        <Loader2 className="w-6 h-6 text-accent-400 animate-spin" />
       </div>
     );
   }
@@ -323,13 +322,13 @@ export default function App() {
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-app text-slate-300 text-sm px-4 text-center">
         {notice?.kind === 'error' ? (
           <>
-            <p className="text-rose-300 max-w-md">{notice.text}</p>
-            <button onClick={() => window.location.reload()} className="text-cyan-400 underline cursor-pointer">
+            <p className="text-danger-300 max-w-md">{notice.text}</p>
+            <button onClick={() => window.location.reload()} className="text-accent-400 underline cursor-pointer">
               {isPt ? 'Tentar novamente' : 'Try again'}
             </button>
           </>
         ) : (
-          <Loader2 className="w-6 h-6 text-cyan-400 animate-spin" />
+          <Loader2 className="w-6 h-6 text-accent-400 animate-spin" />
         )}
       </div>
     );
@@ -345,7 +344,7 @@ export default function App() {
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
-        <h1 className="text-base font-bold text-fg min-w-[150px] text-center">{formatMonthLabel(selectedMonth, lang)}</h1>
+        <h1 className="text-base font-semibold text-fg min-w-[150px] text-center">{formatMonthLabel(selectedMonth, lang)}</h1>
         <button
           onClick={() => setSelectedMonth(shiftMonth(selectedMonth, 1))}
           className="p-1.5 rounded-lg text-slate-400 hover:text-fg hover:bg-ink/5 cursor-pointer"
@@ -353,10 +352,10 @@ export default function App() {
         >
           <ChevronRight className="w-4 h-4" />
         </button>
-        {loading && <Loader2 className="w-4 h-4 text-cyan-400 animate-spin ml-1" />}
+        {loading && <Loader2 className="w-4 h-4 text-accent-400 animate-spin ml-1" />}
       </div>
       {selectedMonth !== currentMonth() && (
-        <button onClick={() => setSelectedMonth(currentMonth())} className="text-xs text-cyan-400 hover:text-cyan-300 cursor-pointer">
+        <button onClick={() => setSelectedMonth(currentMonth())} className="text-sm text-accent-400 hover:underline cursor-pointer">
           {isPt ? 'Voltar ao mês atual' : 'Back to current month'}
         </button>
       )}
@@ -364,9 +363,9 @@ export default function App() {
   );
 
   const noticeStyle = {
-    error: 'bg-rose-950/90 border-rose-500/40 text-rose-100',
-    warning: 'bg-amber-950/90 border-amber-500/40 text-amber-100',
-    success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-100',
+    error: 'bg-danger-950/90 border-danger-500/40 text-danger-100',
+    warning: 'bg-warn-950/90 border-warn-500/40 text-warn-100',
+    success: 'bg-income-950/90 border-income-500/40 text-income-100',
   };
 
   return (
@@ -392,8 +391,10 @@ export default function App() {
         {currentTab !== 'recurring' && monthNav}
 
         {currentTab === 'dashboard' && (
-          <div className="space-y-6">
+          <div className="space-y-8">
             {recurring.length === 0 && summary.total_income === 0 && <OnboardingCard lang={lang} onStart={openRecurring} />}
+
+            <DashboardOverview summary={summary} month={selectedMonth} currency={currency} lang={lang} />
 
             <RecurringSuggestions
               pending={pending}
@@ -406,8 +407,6 @@ export default function App() {
 
             <NudgeBanner onOpenVoice={() => handleOpenNew('voice')} onOpenChat={() => handleOpenNew('chat')} lang={lang} />
 
-            <DashboardOverview summary={summary} currency={currency} lang={lang} />
-
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2">
                 <AnalyticsCharts summary={summary} currency={currency} lang={lang} />
@@ -419,14 +418,14 @@ export default function App() {
 
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-bold text-fg">
-                  {isPt ? 'Últimos lançamentos do mês' : 'Latest entries this month'}
+                <h2 className="text-lg font-bold tracking-tight text-fg">
+                  {isPt ? 'Últimos lançamentos' : 'Latest entries'}
                 </h2>
                 <button
                   onClick={() => setCurrentTab('transactions')}
-                  className="text-xs text-cyan-400 hover:text-cyan-300 font-medium cursor-pointer"
+                  className="text-sm text-accent-400 hover:underline font-medium cursor-pointer"
                 >
-                  {isPt ? 'Ver extrato completo →' : 'View full ledger →'}
+                  {isPt ? 'Ver todos os lançamentos' : 'See all entries'}
                 </button>
               </div>
               <TransactionList
@@ -492,7 +491,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-ink/5 py-6 px-4 mt-auto text-center text-xs text-slate-500">
-        <span className="font-bold text-slate-300">MoziCash</span> · {t.tagline}
+        MoziCash
       </footer>
 
       {notice && (
