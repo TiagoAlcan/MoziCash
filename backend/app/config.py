@@ -28,6 +28,10 @@ class Settings:
     supabase_anon_key: str = field(default_factory=lambda: _env("SUPABASE_ANON_KEY", "VITE_SUPABASE_ANON_KEY"))
     gemini_api_key: str = field(default_factory=lambda: _env("GEMINI_API_KEY"))
     gemini_model: str = field(default_factory=lambda: _env("GEMINI_MODEL", default="gemini-flash-latest"))
+    # Modelo mais barato, usado quando o volume passa do limite do Flash ou quando ele falha por cota.
+    gemini_lite_model: str = field(default_factory=lambda: _env("GEMINI_LITE_MODEL", default="gemini-flash-lite-latest"))
+    # Quantas chamadas por minuto (por instância do servidor) podem ir para o Flash; o excedente vai para o Lite.
+    gemini_flash_rpm: int = field(default_factory=lambda: int(_env("GEMINI_FLASH_RPM", default="8")))
     ai_timeout_seconds: float = field(default_factory=lambda: float(_env("AI_TIMEOUT_SECONDS", default="10")))
     cors_origins: tuple[str, ...] = field(
         default_factory=lambda: tuple(

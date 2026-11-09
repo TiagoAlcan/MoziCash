@@ -21,7 +21,8 @@ import { api } from './services/api.ts';
 import { formatCurrency } from './services/i18n.ts';
 import { currentMonth, formatMonthLabel, shiftMonth } from './utils/dates.ts';
 
-import { AuthScreen } from './components/AuthScreen.tsx';
+import { AuthScreen, HAS_ACCOUNT_KEY } from './components/AuthScreen.tsx';
+import { NewPasswordScreen } from './components/NewPasswordScreen.tsx';
 import { Header, type Tab } from './components/Header.tsx';
 import { NudgeBanner } from './components/NudgeBanner.tsx';
 import { OnboardingCard } from './components/OnboardingCard.tsx';
@@ -38,6 +39,23 @@ import { TransactionFormModal } from './components/TransactionFormModal.tsx';
 type Notice = { kind: 'error' | 'success' | 'warning'; text: string };
 
 const THEME_KEY = 'mozicash_theme';
+const ONBOARDING_DISMISSED_KEY = 'mozicash_onboarding_dismissed';
+
+const readFlag = (key: string): boolean => {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const writeFlag = (key: string) => {
+  try {
+    localStorage.setItem(key, '1');
+  } catch {
+    /* armazenamento indisponível */
+  }
+};
 
 const initialDarkMode = (): boolean => {
   try {
@@ -52,6 +70,8 @@ const initialDarkMode = (): boolean => {
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [recovering, setRecovering] = useState(false);
+  const [onboardingDismissed, setOnboardingDismissed] = useState(() => readFlag(ONBOARDING_DISMISSED_KEY));
 
   const [currency, setCurrency] = useState<CurrencyCode>('BRL');
   const [lang, setLang] = useState<LanguageCode>('pt');
@@ -84,9 +104,16 @@ export default function App() {
       setSession(data.session);
       setAuthReady(true);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => setSession(newSession));
+    const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true);
+      setSession(newSession);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (session) writeFlag(HAS_ACCOUNT_KEY);
+  }, [session?.user.id]);
 
   // ---------------------------------------------------------------- Tema
   useEffect(() => {
@@ -315,6 +342,17 @@ export default function App() {
     );
   }
 
+  if (recovering && session) {
+    return (
+      <NewPasswordScreen
+        onDone={() => {
+          setRecovering(false);
+          setNotice({ kind: 'success', text: isPt ? 'Senha alterada.' : 'Password changed.' });
+        }}
+      />
+    );
+  }
+
   if (!session) return <AuthScreen />;
 
   if (!meta) {
@@ -392,7 +430,20 @@ export default function App() {
 
         {currentTab === 'dashboard' && (
           <div className="space-y-8">
-            {recurring.length === 0 && summary.total_income === 0 && <OnboardingCard lang={lang} onStart={openRecurring} />}
+            {!onboardingDismissed && (
+              <OnboardingCard
+                lang={lang}
+                hasIncome={recurring.some((r) => r.type === 'income') || summary.total_income > 0}
+                hasFixed={recurring.some((r) => r.type === 'fixed') || summary.total_fixed > 0}
+                hasExpense={summary.total_variable > 0}
+                onStart={openRecurring}
+                onLogExpense={() => handleOpenNew('chat')}
+                onDismiss={() => {
+                  writeFlag(ONBOARDING_DISMISSED_KEY);
+                  setOnboardingDismissed(true);
+                }}
+              />
+            )}
 
             <DashboardOverview summary={summary} month={selectedMonth} currency={currency} lang={lang} />
 
