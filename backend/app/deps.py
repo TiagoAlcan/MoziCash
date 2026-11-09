@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import time
+from collections import deque
 from dataclasses import dataclass
 
 import httpx
@@ -66,6 +67,37 @@ async def get_current_user(
         _TOKEN_CACHE.clear()
     _TOKEN_CACHE[cache_key] = (now + _TOKEN_TTL_SECONDS, user)
     return user
+
+
+_HITS: dict[tuple[str, str], deque[float]] = {}
+
+
+def rate_limit(scope: str, limit: int, window_seconds: int = 60):
+    """Limita quantas vezes cada usuário chama uma rota por janela de tempo.
+
+    Usado nas rotas que custam caro (IA e PDF). O contador fica na memória da
+    instância: barra abusos simples, mas não substitui um limite na borda
+    (firewall da Vercel) quando há várias instâncias.
+    """
+
+    async def dependency(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+        now = time.monotonic()
+        hits = _HITS.setdefault((scope, user.id), deque())
+        while hits and hits[0] <= now - window_seconds:
+            hits.popleft()
+        if len(hits) >= limit:
+            retry = int(hits[0] + window_seconds - now) + 1
+            raise HTTPException(
+                status_code=429,
+                detail=f"Muitas solicitações seguidas. Tente de novo em {retry} segundos.",
+                headers={"Retry-After": str(retry)},
+            )
+        hits.append(now)
+        if len(_HITS) > 5000:
+            _HITS.clear()
+        return user
+
+    return dependency
 
 
 async def get_db(

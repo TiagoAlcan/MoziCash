@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date as Date
 from decimal import Decimal
 from typing import Annotated, Literal, Optional
+from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
@@ -67,7 +68,7 @@ class RecurringIn(BaseModel):
 
 
 class ConfirmItem(BaseModel):
-    id: str
+    id: UUID
     amount: Optional[Money] = None
 
 

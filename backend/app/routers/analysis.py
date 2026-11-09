@@ -11,7 +11,7 @@ from fastapi.responses import Response
 from ..ai import GeminiClient
 from ..dates import previous_month
 from ..db import Database
-from ..deps import get_db
+from ..deps import CurrentUser, get_db, rate_limit
 from ..exporting import to_csv, to_pdf
 from ..finance import build_summary, money, to_float
 from ..insights import rule_insights, total_potential
@@ -77,6 +77,7 @@ async def get_insights(
     lang: Lang = Query("pt"),
     currency: Currency = Query("BRL"),
     db: Database = Depends(get_db),
+    _limit: CurrentUser = Depends(rate_limit("insights", limit=10)),
 ) -> dict:
     today = today or date.today()
     summary, txs = await _summary(db, month, today)
@@ -127,6 +128,7 @@ async def export_pdf(
     currency: Currency = Query("BRL"),
     today: Optional[date] = Query(None),
     db: Database = Depends(get_db),
+    _limit: CurrentUser = Depends(rate_limit("pdf", limit=10)),
 ) -> Response:
     summary, txs = await _summary(db, month, today or date.today())
     return Response(

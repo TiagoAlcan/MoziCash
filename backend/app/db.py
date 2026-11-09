@@ -6,12 +6,24 @@ Row Level Security do banco garantem que ele só veja os próprios dados.
 
 from __future__ import annotations
 
+import logging
 from decimal import Decimal
 from typing import Any, Protocol, Sequence
 
 import httpx
 
 Params = Sequence[tuple[str, str]]
+
+log = logging.getLogger("mozicash.db")
+
+# Mensagens mostradas ao usuário. O detalhe técnico do banco fica só no log do servidor.
+_PUBLIC_MESSAGES = {
+    400: "Dados inválidos para salvar. Confira os campos e tente de novo.",
+    401: "Sessão inválida ou expirada. Faça login novamente.",
+    403: "Você não tem permissão para acessar este registro.",
+    409: "Este registro já existe.",
+    502: "O banco de dados não respondeu como esperado. Tente de novo em instantes.",
+}
 
 
 class DatabaseError(Exception):
@@ -73,7 +85,8 @@ class SupabaseDatabase:
                 headers=headers,
             )
         except httpx.HTTPError as exc:
-            raise DatabaseError(503, f"Não foi possível conectar ao Supabase: {exc.__class__.__name__}") from exc
+            log.warning("Falha de conexão com o Supabase em %s %s: %s", method, table, exc.__class__.__name__)
+            raise DatabaseError(503, "Não foi possível conectar ao banco de dados. Tente de novo em instantes.") from exc
 
         if response.status_code >= 400:
             try:
@@ -88,7 +101,8 @@ class SupabaseDatabase:
                 status = 401
             elif response.status_code == 403 or code == "42501":  # bloqueado pelo RLS
                 status = 403
-            raise DatabaseError(status, f"Erro no banco de dados: {message}")
+            log.warning("Supabase %s em %s %s (code=%s): %s", response.status_code, method, table, code, message)
+            raise DatabaseError(status, _PUBLIC_MESSAGES.get(status, _PUBLIC_MESSAGES[502]))
 
         if not response.content:
             return []

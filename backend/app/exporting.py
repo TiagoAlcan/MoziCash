@@ -22,6 +22,15 @@ def _sorted(transactions: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]
     return sorted(transactions, key=lambda t: (str(t["date"]), str(t.get("created_at", ""))))
 
 
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _safe_cell(value: Any) -> str:
+    """Impede que o Excel/LibreOffice interprete texto do usuário como fórmula (CSV injection)."""
+    text = str(value)
+    return "'" + text if text.startswith(_FORMULA_PREFIXES) else text
+
+
 def to_csv(transactions: Sequence[Mapping[str, Any]], lang: str = "pt") -> str:
     """CSV com BOM (acentos corretos no Excel). PT: separador ';' e vírgula decimal. Despesas negativas."""
     pt = lang != "en"
@@ -43,9 +52,9 @@ def to_csv(transactions: Sequence[Mapping[str, Any]], lang: str = "pt") -> str:
             [
                 str(t["date"])[:10],
                 labels.get(t["type"], t["type"]),
-                t["category"],
-                t["title"],
-                " ".join(str(t.get("description") or "").split()),
+                _safe_cell(t["category"]),
+                _safe_cell(t["title"]),
+                _safe_cell(" ".join(str(t.get("description") or "").split())),
                 number,
                 paid,
             ]

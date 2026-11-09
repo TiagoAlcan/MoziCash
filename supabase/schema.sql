@@ -91,6 +91,30 @@ create trigger transactions_ref_month
   before insert or update on public.transactions
   for each row execute function public.mozicash_set_ref_month();
 
+-- Um lançamento só pode apontar para um item recorrente do PRÓPRIO usuário.
+-- Chaves estrangeiras não passam pelo RLS; esta verificação roda com os
+-- privilégios de quem grava, então só "enxerga" os itens dele.
+create or replace function public.mozicash_check_recurring_owner()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.recurring_id is not null and not exists (
+    select 1 from public.recurring_items r
+    where r.id = new.recurring_id and r.user_id = new.user_id
+  ) then
+    raise exception 'Item recorrente inválido para este usuário.' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists transactions_recurring_owner on public.transactions;
+create trigger transactions_recurring_owner
+  before insert or update of recurring_id, user_id on public.transactions
+  for each row execute function public.mozicash_check_recurring_owner();
+
 -- ---------------------------------------------------------------------
 -- Limites de orçamento (por categoria; '__total__' = teto global)
 -- ---------------------------------------------------------------------
@@ -127,6 +151,11 @@ create trigger user_settings_touch
 -- Permissões + Row Level Security
 -- ---------------------------------------------------------------------
 revoke all on public.recurring_items, public.transactions, public.budgets, public.user_settings from anon;
+-- Menor privilégio: o padrão do Supabase dá ALL ao papel "authenticated".
+-- TRUNCATE ignora o RLS; REFERENCES e TRIGGER não são usados pelo app.
+revoke truncate, references, trigger
+  on public.recurring_items, public.transactions, public.budgets, public.user_settings
+  from authenticated;
 grant select, insert, update, delete
   on public.recurring_items, public.transactions, public.budgets, public.user_settings
   to authenticated;

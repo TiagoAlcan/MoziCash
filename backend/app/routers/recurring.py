@@ -6,6 +6,8 @@ usuário confirma (podendo ajustar o valor). Nada é lançado sozinho.
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from ..dates import date_in_month
@@ -32,7 +34,7 @@ async def create_recurring(
 
 
 @router.put("/{item_id}")
-async def update_recurring(item_id: str, payload: RecurringIn, db: Database = Depends(get_db)) -> dict:
+async def update_recurring(item_id: UUID, payload: RecurringIn, db: Database = Depends(get_db)) -> dict:
     updated = await db.update("recurring_items", [("id", f"eq.{item_id}")], payload.model_dump())
     if not updated:
         raise HTTPException(status_code=404, detail="Item recorrente não encontrado.")
@@ -40,7 +42,7 @@ async def update_recurring(item_id: str, payload: RecurringIn, db: Database = De
 
 
 @router.delete("/{item_id}", status_code=204)
-async def delete_recurring(item_id: str, db: Database = Depends(get_db)) -> None:
+async def delete_recurring(item_id: UUID, db: Database = Depends(get_db)) -> None:
     # Lançamentos já feitos continuam existindo (recurring_id vira NULL).
     deleted = await db.delete("recurring_items", [("id", f"eq.{item_id}")])
     if not deleted:
@@ -59,7 +61,7 @@ async def confirm_pending(
     user: CurrentUser = Depends(get_current_user),
 ) -> dict:
     pending = {item["id"]: item for item in await pending_recurring(db, payload.month)}
-    requested = [(i.id, i.amount) for i in payload.items] or [(item_id, None) for item_id in pending]
+    requested = [(str(i.id), i.amount) for i in payload.items] or [(item_id, None) for item_id in pending]
 
     created, skipped = [], []
     for req_id, req_amount in requested:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from decimal import Decimal
 from typing import Any, Optional
 
@@ -105,7 +107,7 @@ async def create_transaction(
 
 
 @router.put("/{tx_id}")
-async def update_transaction(tx_id: str, payload: TransactionIn, db: Database = Depends(get_db)) -> dict:
+async def update_transaction(tx_id: UUID, payload: TransactionIn, db: Database = Depends(get_db)) -> dict:
     existing = await db.select("transactions", [("id", f"eq.{tx_id}")])
     if not existing:
         raise HTTPException(status_code=404, detail="Lançamento não encontrado.")
@@ -120,7 +122,7 @@ async def update_transaction(tx_id: str, payload: TransactionIn, db: Database = 
 
 
 @router.patch("/{tx_id}/paid")
-async def set_paid(tx_id: str, payload: PaidIn, db: Database = Depends(get_db)) -> dict:
+async def set_paid(tx_id: UUID, payload: PaidIn, db: Database = Depends(get_db)) -> dict:
     updated = await db.update("transactions", [("id", f"eq.{tx_id}"), ("type", "eq.fixed")], {"paid": payload.paid})
     if not updated:
         raise HTTPException(status_code=404, detail="Gasto fixo não encontrado.")
@@ -128,7 +130,7 @@ async def set_paid(tx_id: str, payload: PaidIn, db: Database = Depends(get_db)) 
 
 
 @router.delete("/{tx_id}", status_code=204)
-async def delete_transaction(tx_id: str, db: Database = Depends(get_db)) -> None:
+async def delete_transaction(tx_id: UUID, db: Database = Depends(get_db)) -> None:
     deleted = await db.delete("transactions", [("id", f"eq.{tx_id}")])
     if not deleted:
         raise HTTPException(status_code=404, detail="Lançamento não encontrado.")
