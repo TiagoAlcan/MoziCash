@@ -138,9 +138,12 @@ create table if not exists public.user_settings (
   user_id    uuid primary key default auth.uid() references auth.users (id) on delete cascade,
   currency   text not null default 'BRL' check (currency in ('BRL', 'USD', 'EUR', 'GBP')),
   lang       text not null default 'pt' check (lang in ('pt', 'en')),
-  theme      text not null default 'dark' check (theme in ('dark', 'light')),
+  theme      text not null default 'light' check (theme in ('dark', 'light')),
   updated_at timestamptz not null default now()
 );
+
+-- O tema claro passou a ser o padrão (bancos criados antes guardam 'dark' como default).
+alter table public.user_settings alter column theme set default 'light';
 
 drop trigger if exists user_settings_touch on public.user_settings;
 create trigger user_settings_touch
@@ -148,28 +151,103 @@ create trigger user_settings_touch
   for each row execute function public.mozicash_touch_updated_at();
 
 -- ---------------------------------------------------------------------
+-- Notas fiscais lidas por foto
+--
+-- A nota guarda o cabeçalho e os itens lidos. O dinheiro entra no app
+-- pelos lançamentos (um por categoria), ligados à nota por receipt_id:
+-- excluir a nota exclui também os lançamentos que ela gerou.
+-- A foto em si NÃO é armazenada.
+-- ---------------------------------------------------------------------
+create table if not exists public.receipts (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  store_name    text check (store_name is null or char_length(btrim(store_name)) between 1 and 60),
+  purchase_date date not null,
+  total_amount  numeric(12, 2) not null check (total_amount > 0),
+  discount      numeric(12, 2) not null default 0 check (discount >= 0),
+  printed_total numeric(12, 2) check (printed_total is null or printed_total > 0),
+  item_count    smallint not null check (item_count between 1 and 150),
+  created_at    timestamptz not null default now()
+);
+
+create index if not exists receipts_user_date_idx on public.receipts (user_id, purchase_date desc);
+
+create table if not exists public.receipt_items (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  receipt_id  uuid not null references public.receipts (id) on delete cascade,
+  position    smallint not null check (position between 0 and 149),
+  description text not null check (char_length(btrim(description)) between 1 and 80),
+  quantity    numeric(10, 3) check (quantity is null or quantity > 0),
+  amount      numeric(12, 2) not null check (amount > 0),
+  category    text not null check (char_length(category) between 1 and 60)
+);
+
+create index if not exists receipt_items_receipt_idx on public.receipt_items (receipt_id, position);
+
+alter table public.transactions
+  add column if not exists receipt_id uuid references public.receipts (id) on delete cascade;
+
+create index if not exists transactions_receipt_idx on public.transactions (receipt_id) where receipt_id is not null;
+
+-- Lançamentos e itens só podem apontar para uma nota do PRÓPRIO usuário
+-- (mesmo motivo da verificação de item recorrente acima).
+create or replace function public.mozicash_check_receipt_owner()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.receipt_id is not null and not exists (
+    select 1 from public.receipts r
+    where r.id = new.receipt_id and r.user_id = new.user_id
+  ) then
+    raise exception 'Nota fiscal inválida para este usuário.' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists transactions_receipt_owner on public.transactions;
+create trigger transactions_receipt_owner
+  before insert or update of receipt_id, user_id on public.transactions
+  for each row execute function public.mozicash_check_receipt_owner();
+
+drop trigger if exists receipt_items_receipt_owner on public.receipt_items;
+create trigger receipt_items_receipt_owner
+  before insert or update of receipt_id, user_id on public.receipt_items
+  for each row execute function public.mozicash_check_receipt_owner();
+
+-- ---------------------------------------------------------------------
 -- Permissões + Row Level Security
 -- ---------------------------------------------------------------------
-revoke all on public.recurring_items, public.transactions, public.budgets, public.user_settings from anon;
+revoke all
+  on public.recurring_items, public.transactions, public.budgets, public.user_settings,
+     public.receipts, public.receipt_items
+  from anon;
 -- Menor privilégio: o padrão do Supabase dá ALL ao papel "authenticated".
 -- TRUNCATE ignora o RLS; REFERENCES e TRIGGER não são usados pelo app.
 revoke truncate, references, trigger
-  on public.recurring_items, public.transactions, public.budgets, public.user_settings
+  on public.recurring_items, public.transactions, public.budgets, public.user_settings,
+     public.receipts, public.receipt_items
   from authenticated;
 grant select, insert, update, delete
-  on public.recurring_items, public.transactions, public.budgets, public.user_settings
+  on public.recurring_items, public.transactions, public.budgets, public.user_settings,
+     public.receipts, public.receipt_items
   to authenticated;
 
 alter table public.recurring_items enable row level security;
 alter table public.transactions    enable row level security;
 alter table public.budgets         enable row level security;
 alter table public.user_settings   enable row level security;
+alter table public.receipts        enable row level security;
+alter table public.receipt_items   enable row level security;
 
 do $$
 declare
   t text;
 begin
-  foreach t in array array['recurring_items', 'transactions', 'budgets', 'user_settings']
+  foreach t in array array['recurring_items', 'transactions', 'budgets', 'user_settings', 'receipts', 'receipt_items']
   loop
     execute format('drop policy if exists "own_select" on public.%I', t);
     execute format('drop policy if exists "own_insert" on public.%I', t);

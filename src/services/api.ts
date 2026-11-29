@@ -7,6 +7,10 @@ import type {
   LanguageCode,
   Meta,
   ParsedEntry,
+  Receipt,
+  ReceiptDraft,
+  ReceiptInput,
+  ReceiptSaveResult,
   RecurringInput,
   RecurringItem,
   SaveResult,
@@ -113,6 +117,16 @@ export const api = {
       method: 'POST',
       json: { text, lang, today: localToday() },
     }),
+  scanReceipt: (image: string, mime_type: string, lang: LanguageCode) =>
+    request<{ data: ReceiptDraft; source: 'ia' }>('/api/receipts/scan', {
+      method: 'POST',
+      json: { image, mime_type, lang, today: localToday() },
+    }),
+  saveReceipt: (receipt: ReceiptInput) =>
+    request<ReceiptSaveResult>('/api/receipts', { method: 'POST', json: receipt }),
+  getReceipt: (id: string) => request<Receipt>(`/api/receipts/${id}`),
+  deleteReceipt: (id: string) => request<void>(`/api/receipts/${id}`, { method: 'DELETE' }),
+
   insights: (month: string, lang: LanguageCode, currency: CurrencyCode) =>
     request<InsightsResponse>(`/api/insights?${q({ month, lang, currency, today: localToday() })}`),
 

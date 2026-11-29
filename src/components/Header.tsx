@@ -1,7 +1,7 @@
 import React from 'react';
 import type { CurrencyCode, LanguageCode } from '../types/financial.ts';
 import { translations } from '../services/i18n.ts';
-import { Plus, Sun, Moon, Globe, LogOut } from 'lucide-react';
+import { Plus, Sun, Moon, Globe, LogOut, ScanLine } from 'lucide-react';
 import { Wordmark } from './Wordmark.tsx';
 
 export type Tab = 'dashboard' | 'transactions' | 'recurring' | 'budgets' | 'insights';
@@ -16,6 +16,7 @@ interface HeaderProps {
   darkMode: boolean;
   setDarkMode: (d: boolean) => void;
   onOpenNewTransaction: () => void;
+  onOpenReceiptScan: () => void;
   userEmail: string | null;
   onSignOut: () => void;
 }
@@ -30,6 +31,7 @@ export const Header: React.FC<HeaderProps> = ({
   darkMode,
   setDarkMode,
   onOpenNewTransaction,
+  onOpenReceiptScan,
   userEmail,
   onSignOut,
 }) => {
@@ -111,6 +113,16 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label={isPt ? 'Sair' : 'Sign out'}
           >
             <LogOut className="w-4 h-4" />
+          </button>
+
+          <button
+            onClick={onOpenReceiptScan}
+            className="flex items-center gap-1.5 border border-accent-500/50 text-accent-300 hover:bg-accent-500/10 text-xs sm:text-sm font-semibold px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg cursor-pointer whitespace-nowrap"
+            title={isPt ? 'Escanear nota fiscal (foto ou galeria)' : 'Scan a receipt (camera or gallery)'}
+            aria-label={isPt ? 'Escanear nota fiscal' : 'Scan receipt'}
+          >
+            <ScanLine className="w-4 h-4" />
+            <span className="hidden md:inline">{isPt ? 'Escanear nota' : 'Scan receipt'}</span>
           </button>
 
           <button

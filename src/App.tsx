@@ -9,6 +9,7 @@ import type {
   Meta,
   RecurringInput,
   RecurringItem,
+  ReceiptSaveResult,
   RecurringType,
   SaveResult,
   Transaction,
@@ -35,6 +36,8 @@ import { TransactionList } from './components/TransactionList.tsx';
 import { BudgetAlerts } from './components/BudgetAlerts.tsx';
 import { AiInsightsModal } from './components/AiInsightsModal.tsx';
 import { TransactionFormModal } from './components/TransactionFormModal.tsx';
+import { ReceiptScanModal } from './components/ReceiptScanModal.tsx';
+import { ReceiptDetailsModal } from './components/ReceiptDetailsModal.tsx';
 
 type Notice = { kind: 'error' | 'success' | 'warning'; text: string };
 
@@ -57,15 +60,16 @@ const writeFlag = (key: string) => {
   }
 };
 
+// O tema claro é o padrão; o escuro só vale se o usuário o escolheu (mesma regra do script em index.html).
 const initialDarkMode = (): boolean => {
   try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved) return saved !== 'light';
+    return localStorage.getItem(THEME_KEY) === 'dark';
   } catch {
-    /* armazenamento indisponível */
+    return false;
   }
-  return typeof window === 'undefined' || !window.matchMedia?.('(prefers-color-scheme: light)').matches;
 };
+
+const THEME_COLORS = { light: '#eef1ec', dark: '#0f1713' };
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -95,6 +99,8 @@ export default function App() {
   const [formMode, setFormMode] = useState<'voice' | 'chat' | 'manual'>('manual');
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [recurringAutoOpen, setRecurringAutoOpen] = useState<RecurringType | null>(null);
+  const [isReceiptOpen, setIsReceiptOpen] = useState(false);
+  const [openReceiptId, setOpenReceiptId] = useState<string | null>(null);
 
   const isPt = lang === 'pt';
 
@@ -118,6 +124,7 @@ export default function App() {
   // ---------------------------------------------------------------- Tema
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', darkMode ? THEME_COLORS.dark : THEME_COLORS.light);
     try {
       localStorage.setItem(THEME_KEY, darkMode ? 'dark' : 'light');
     } catch {
@@ -151,7 +158,7 @@ export default function App() {
         setMeta(metaData);
         setCurrency(settings.currency);
         setLang(settings.lang);
-        setDarkMode(settings.theme !== 'light');
+        setDarkMode(settings.theme === 'dark');
         setRecurring(recurringItems);
         setSettingsLoaded(true);
       } catch (err) {
@@ -200,7 +207,7 @@ export default function App() {
   const refreshRecurring = async () => setRecurring(await api.listRecurring());
 
   // ---------------------------------------------------------------- Ações
-  const budgetNotice = (result: SaveResult) => {
+  const budgetNotice = (result: Pick<SaveResult, 'budget_alert'>) => {
     const alert = result.budget_alert;
     if (!alert || !meta) return null;
     const name = alert.category === meta.total_budget_key ? (isPt ? 'Teto global' : 'Global cap') : alert.category;
@@ -227,6 +234,22 @@ export default function App() {
     if (month !== selectedMonth) setSelectedMonth(month);
     else await refreshMonth();
     setNotice(budgetNotice(result) ?? { kind: 'success', text: isPt ? 'Lançamento salvo.' : 'Entry saved.' });
+  };
+
+  const handleReceiptSaved = async (result: ReceiptSaveResult) => {
+    const month = result.receipt.purchase_date.slice(0, 7);
+    if (month !== selectedMonth) setSelectedMonth(month);
+    else await refreshMonth();
+    const total = formatCurrency(result.receipt.total_amount, currency, lang);
+    const count = result.transactions.length;
+    setNotice(
+      budgetNotice(result) ?? {
+        kind: 'success',
+        text: isPt
+          ? `Nota salva: ${total} em ${count} ${count === 1 ? 'categoria' : 'categorias'}.`
+          : `Receipt saved: ${total} across ${count} categor${count === 1 ? 'y' : 'ies'}.`,
+      },
+    );
   };
 
   const handleDeleteTransaction = async (id: string) => {
@@ -421,6 +444,7 @@ export default function App() {
         darkMode={darkMode}
         setDarkMode={setDarkMode}
         onOpenNewTransaction={() => handleOpenNew('manual')}
+        onOpenReceiptScan={() => setIsReceiptOpen(true)}
         userEmail={session.user.email ?? null}
         onSignOut={() => supabase.auth.signOut()}
       />
@@ -456,7 +480,12 @@ export default function App() {
               onManage={() => openRecurring(null)}
             />
 
-            <NudgeBanner onOpenVoice={() => handleOpenNew('voice')} onOpenChat={() => handleOpenNew('chat')} lang={lang} />
+            <NudgeBanner
+              onOpenVoice={() => handleOpenNew('voice')}
+              onOpenChat={() => handleOpenNew('chat')}
+              onOpenReceipt={() => setIsReceiptOpen(true)}
+              lang={lang}
+            />
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2">
@@ -484,6 +513,7 @@ export default function App() {
                 onEdit={handleEdit}
                 onDelete={handleDeleteTransaction}
                 onTogglePaid={handleTogglePaid}
+                onOpenReceipt={setOpenReceiptId}
                 onExportCSV={() => handleExport('csv')}
                 onExportPDF={() => handleExport('pdf')}
                 currency={currency}
@@ -501,6 +531,7 @@ export default function App() {
             onEdit={handleEdit}
             onDelete={handleDeleteTransaction}
             onTogglePaid={handleTogglePaid}
+            onOpenReceipt={setOpenReceiptId}
             onExportCSV={() => handleExport('csv')}
             onExportPDF={() => handleExport('pdf')}
             currency={currency}
@@ -566,6 +597,27 @@ export default function App() {
         onSave={handleSaveTransaction}
         initialTransaction={editingTransaction}
         initialMode={formMode}
+        meta={meta}
+        currency={currency}
+        lang={lang}
+      />
+
+      <ReceiptScanModal
+        isOpen={isReceiptOpen}
+        onClose={() => setIsReceiptOpen(false)}
+        onSaved={handleReceiptSaved}
+        meta={meta}
+        currency={currency}
+        lang={lang}
+      />
+
+      <ReceiptDetailsModal
+        receiptId={openReceiptId}
+        onClose={() => setOpenReceiptId(null)}
+        onDeleted={async () => {
+          await refreshMonth();
+          setNotice({ kind: 'success', text: isPt ? 'Nota e lançamentos excluídos.' : 'Receipt and entries deleted.' });
+        }}
         meta={meta}
         currency={currency}
         lang={lang}

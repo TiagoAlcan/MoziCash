@@ -9,11 +9,10 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from ..categories import TOTAL_BUDGET_KEY
 from ..db import Database, DatabaseError
 from ..deps import CurrentUser, get_current_user, get_db
-from ..finance import ZERO, crossed_threshold, money
-from ..repository import budget_map, month_transactions
+from ..finance import ZERO, money
+from ..repository import budget_alert_for, month_transactions
 from ..schemas import Month, PaidIn, TransactionIn
 
 router = APIRouter(prefix="/api/transactions", tags=["transactions"])
@@ -35,32 +34,7 @@ async def _budget_alert(db: Database, tx: dict[str, Any], previous_amount: Decim
     """Alerta quando um lançamento faz a categoria (ou o teto global) cruzar 75% ou 100% do limite."""
     if tx["type"] == "income":
         return None
-    budgets = await budget_map(db)
-    if not budgets:
-        return None
-    txs = await month_transactions(db, month_of_tx(tx))
-    expenses = [t for t in txs if t["type"] != "income"]
-    amount = money(tx["amount"])
-
-    for key, spent_after in (
-        (tx["category"], sum((money(t["amount"]) for t in expenses if t["category"] == tx["category"]), ZERO)),
-        (TOTAL_BUDGET_KEY, sum((money(t["amount"]) for t in expenses), ZERO)),
-    ):
-        limit = budgets.get(key)
-        if not limit:
-            continue
-        spent_before = spent_after - amount + previous_amount
-        level = crossed_threshold(spent_before, spent_after, limit)
-        if level:
-            return {
-                "category": key,
-                "status": level,
-                "spent": float(spent_after),
-                "limit": float(limit),
-                "percentage": round(float(spent_after / limit * 100), 1),
-                "excess": float(max(ZERO, spent_after - limit)),
-            }
-    return None
+    return await budget_alert_for(db, month_of_tx(tx), {tx["category"]: money(tx["amount"]) - previous_amount})
 
 
 def month_of_tx(tx: dict[str, Any]) -> str:

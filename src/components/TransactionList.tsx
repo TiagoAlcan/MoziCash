@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import type { Transaction, TransactionType, CurrencyCode, LanguageCode } from '../types/financial.ts';
 import { translations, formatCurrency, formatDate } from '../services/i18n.ts';
-import { Search, Edit2, Trash2, ArrowDownLeft, ArrowUpRight, Lock, FileSpreadsheet, Printer, Repeat, CircleCheck, Circle } from 'lucide-react';
+import { Search, Edit2, Trash2, ArrowDownLeft, ArrowUpRight, Lock, FileSpreadsheet, Printer, Repeat, CircleCheck, Circle, ReceiptText } from 'lucide-react';
 
 interface TransactionListProps {
   transactions: Transaction[];
   onEdit: (tx: Transaction) => void;
   onDelete: (id: string) => Promise<void>;
   onTogglePaid: (tx: Transaction) => Promise<void>;
+  onOpenReceipt?: (receiptId: string) => void;
   onExportCSV: () => void;
   onExportPDF: () => void;
   currency: CurrencyCode;
@@ -21,6 +22,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   onEdit,
   onDelete,
   onTogglePaid,
+  onOpenReceipt,
   onExportCSV,
   onExportPDF,
   currency,
@@ -220,6 +222,17 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                         {tx.title}
                         {tx.recurring_id && (
                           <Repeat className="w-3 h-3 text-slate-500" aria-label={isPt ? 'Recorrente' : 'Recurring'} />
+                        )}
+                        {tx.receipt_id && onOpenReceipt && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenReceipt(tx.receipt_id!)}
+                            className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-accent-500/10 text-accent-300 text-[11px] font-semibold hover:bg-accent-500/20 cursor-pointer"
+                            title={isPt ? 'Ver itens da nota fiscal' : 'See receipt items'}
+                          >
+                            <ReceiptText className="w-3 h-3" />
+                            {isPt ? 'Nota' : 'Receipt'}
+                          </button>
                         )}
                       </div>
                       {tx.description && (

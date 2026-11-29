@@ -63,7 +63,8 @@ def to_decimal(raw: str) -> Optional[Decimal]:
         value = Decimal(raw).quantize(Decimal("0.01"))
     except InvalidOperation:
         return None
-    return value if value > 0 else None
+    # "NaN" passa pelo quantize e quebraria a comparação abaixo (InvalidOperation → erro 500).
+    return value if value.is_finite() and value > 0 else None
 
 
 def extract_amount(text: str) -> Optional[Decimal]:

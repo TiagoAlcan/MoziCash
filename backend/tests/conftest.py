@@ -36,19 +36,28 @@ def _matches(row: dict, params) -> bool:
 
 class FakeDatabase:
     def __init__(self) -> None:
-        self.tables: dict[str, list[dict]] = {"transactions": [], "recurring_items": [], "budgets": [], "user_settings": []}
+        self.tables: dict[str, list[dict]] = {
+            "transactions": [],
+            "recurring_items": [],
+            "budgets": [],
+            "user_settings": [],
+            "receipts": [],
+            "receipt_items": [],
+        }
+        self.fail_on_insert: str | None = None  # simula erro do banco ao gravar nesta tabela
 
     def _normalize(self, table: str, row: dict) -> dict:
         row = json.loads(json.dumps(_jsonable(row)))
-        for key in ("amount", "limit_amount"):
+        for key in ("amount", "limit_amount", "total_amount", "discount", "printed_total", "quantity"):
             if key in row and row[key] is not None:
                 row[key] = float(row[key])
-        if table in ("transactions", "recurring_items"):
+        if table in ("transactions", "recurring_items", "receipts", "receipt_items"):
             row.setdefault("id", str(uuid.uuid4()))
             row.setdefault("created_at", datetime.now(timezone.utc).isoformat())
         if table == "transactions":
             row.setdefault("paid", False)
             row.setdefault("recurring_id", None)
+            row.setdefault("receipt_id", None)
         return row
 
     async def select(self, table: str, params=()) -> list[dict]:
@@ -56,9 +65,13 @@ class FakeDatabase:
         order = dict(params).get("order")
         if order and order.startswith("date.desc"):
             rows.sort(key=lambda r: (r["date"], r.get("created_at", "")), reverse=True)
+        if order == "position.asc":
+            rows.sort(key=lambda r: r["position"])
         return rows
 
     async def insert(self, table: str, rows) -> list[dict]:
+        if table == self.fail_on_insert:
+            raise DatabaseError(400, "Dados inválidos para salvar.")
         rows = rows if isinstance(rows, list) else [rows]
         out = []
         for row in rows:
@@ -106,6 +119,10 @@ class FakeDatabase:
             for tx in self.tables["transactions"]:
                 if tx.get("recurring_id") in ids:
                     tx["recurring_id"] = None
+        if table == "receipts":  # on delete cascade
+            ids = {r["id"] for r in removed}
+            for child in ("transactions", "receipt_items"):
+                self.tables[child] = [r for r in self.tables[child] if r.get("receipt_id") not in ids]
         return removed
 
 

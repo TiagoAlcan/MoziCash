@@ -33,6 +33,8 @@ class Settings:
     # Quantas chamadas por minuto (por instância do servidor) podem ir para o Flash; o excedente vai para o Lite.
     gemini_flash_rpm: int = field(default_factory=lambda: int(_env("GEMINI_FLASH_RPM", default="8")))
     ai_timeout_seconds: float = field(default_factory=lambda: float(_env("AI_TIMEOUT_SECONDS", default="10")))
+    # Ler a foto de uma nota leva mais tempo que interpretar uma frase (limite da função na Vercel: 30 s).
+    receipt_timeout_seconds: float = field(default_factory=lambda: float(_env("RECEIPT_TIMEOUT_SECONDS", default="25")))
     cors_origins: tuple[str, ...] = field(
         default_factory=lambda: tuple(
             o.strip() for o in _env("CORS_ORIGINS", default="http://localhost:5173").split(",") if o.strip()
