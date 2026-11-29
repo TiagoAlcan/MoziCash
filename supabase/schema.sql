@@ -184,6 +184,7 @@ create table if not exists public.receipt_items (
 );
 
 create index if not exists receipt_items_receipt_idx on public.receipt_items (receipt_id, position);
+create index if not exists receipt_items_user_idx on public.receipt_items (user_id);  -- filtro do RLS
 
 alter table public.transactions
   add column if not exists receipt_id uuid references public.receipts (id) on delete cascade;
