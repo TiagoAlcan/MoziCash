@@ -109,6 +109,8 @@ Saúde do backend: `curl http://localhost:8000/api/health`. Documentação inter
 | 12 | **Onde economizar** | Sugestões com os seus números e a origem (*IA* ou *regras*) |
 | 13 | Sair, depois **Entrar → Esqueci minha senha** | E-mail com link; ao abrir, a tela **Crie sua nova senha** e depois o app |
 | 14 | Criar uma **segunda conta** numa janela anônima | Ela não vê nada da primeira |
+| 15 | **Escanear nota** (cabeçalho ou *Nota fiscal* no Resumo) → foto de um cupom | Itens listados com categoria, total por categoria e total da compra; ao salvar, um lançamento por categoria com o selo **Nota** |
+| 16 | Clicar no selo **Nota** de um lançamento | Itens da nota; **Excluir nota e lançamentos** remove tudo que ela gerou |
 
 Critérios de aceite completos: [docs/03-criterios-de-teste.md](docs/03-criterios-de-teste.md).
 
@@ -176,6 +178,8 @@ uv pip compile requirements.in --python-version 3.12 --generate-hashes -o requir
 ---
 
 ## 5. IA: Flash e Flash Lite
+
+> **Nota fiscal por foto** (`/api/receipts`): o Gemini lê a imagem e devolve os itens com uma categoria sugerida. O backend descarta linhas ilegíveis, troca categorias inválidas pelas regras locais, recalcula o total a partir dos itens e avisa se ele não bate com o total impresso. O usuário revisa antes de salvar. Essa função **depende da IA**: sem `GEMINI_API_KEY`, o botão explica que ela não está disponível. A foto não é armazenada. Tempo máximo da leitura: `RECEIPT_TIMEOUT_SECONDS` (padrão 25 s).
 
 O app usa o Gemini para interpretar frases ("almoço 32 reais") e escrever as sugestões de economia. Para gastar pouco sem deixar de funcionar, ele alterna entre dois modelos:
 

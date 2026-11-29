@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from .ai import GeminiClient
 from .config import get_settings
 from .db import DatabaseError
-from .routers import analysis, assistant, budgets, meta, recurring, transactions
+from .routers import analysis, assistant, budgets, meta, receipts, recurring, transactions
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s [%(name)s] %(message)s")
 log = logging.getLogger("mozicash")
@@ -85,7 +85,7 @@ def create_app() -> FastAPI:
     async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
         return JSONResponse(status_code=422, content={"detail": _validation_message(exc)})
 
-    for module in (meta, transactions, recurring, budgets, analysis, assistant):
+    for module in (meta, transactions, recurring, budgets, analysis, assistant, receipts):
         app.include_router(module.router)
 
     # Em produção, o mesmo servidor entrega o frontend compilado (npm run build → dist/).

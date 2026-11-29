@@ -15,6 +15,7 @@ export interface Transaction {
   category: string;
   paid: boolean;
   recurring_id: string | null;
+  receipt_id?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -106,6 +107,58 @@ export interface ParsedEntry {
   category: string;
   type: TransactionType;
   missing: string[];
+}
+
+export interface ReceiptItem {
+  description: string;
+  quantity: number | null;
+  amount: number;
+  category: string;
+}
+
+export interface CategoryTotal {
+  category: string;
+  amount: number;
+  items: number;
+}
+
+/** Rascunho devolvido pela leitura da foto, para o usuário revisar antes de salvar. */
+export interface ReceiptDraft {
+  store_name: string | null;
+  date: string;
+  items: ReceiptItem[];
+  items_total: number;
+  discount: number;
+  total: number;
+  printed_total: number | null;
+  by_category: CategoryTotal[];
+  warnings: ('total_mismatch' | 'date_missing')[];
+}
+
+export interface ReceiptInput {
+  store_name: string | null;
+  date: string;
+  discount: number;
+  printed_total: number | null;
+  items: ReceiptItem[];
+}
+
+export interface Receipt {
+  id: string;
+  store_name: string | null;
+  purchase_date: string;
+  total_amount: number;
+  discount: number;
+  printed_total: number | null;
+  item_count: number;
+  created_at: string;
+  items: (ReceiptItem & { id: string; position: number })[];
+}
+
+export interface ReceiptSaveResult {
+  receipt: Omit<Receipt, 'items'>;
+  transactions: Transaction[];
+  budget_alert: SaveResult['budget_alert'];
 }
 
 export interface Meta {

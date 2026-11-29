@@ -1,10 +1,9 @@
 <!doctype html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#eef1ec" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f1713" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#eef1ec" />
     <title>MoziCash</title>
     <meta name="description" content="Aplicativo inteligente de gestão financeira pessoal e controle de gastos com assistente por voz e chat, limites orçamentários, gráficos e exportação." />
     <meta property="og:title" content="MoziCash - Gestão Financeira Inteligente" />
@@ -16,12 +15,12 @@
     <!-- ATENÇÃO: a CSP em vercel.json libera este script pelo hash SHA-256 do conteúdo.
          Se alterar qualquer caractere dele, recalcule o hash e atualize o vercel.json. -->
     <script>
-      // Aplica o tema salvo (ou o do sistema) antes de desenhar a página, evitando "piscar".
+      // Aplica o tema antes de desenhar a página, evitando "piscar". Claro é o padrão;
+      // o escuro só vale se o usuário o escolheu.
       (function () {
         var theme = null;
         try { theme = localStorage.getItem('mozicash_theme'); } catch (e) {}
-        var light = theme ? theme === 'light' : window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-        document.documentElement.classList.toggle('dark', !light);
+        document.documentElement.classList.toggle('dark', theme === 'dark');
       })();
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">

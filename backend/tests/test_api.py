@@ -153,9 +153,10 @@ def test_insights_and_pdf_endpoints(client):
 
 
 def test_settings_roundtrip(client):
-    assert client.get("/api/settings").json()["theme"] == "dark"
-    client.put("/api/settings", json={"currency": "USD", "lang": "en", "theme": "light"})
-    assert client.get("/api/settings").json()["currency"] == "USD"
+    assert client.get("/api/settings").json()["theme"] == "light"  # tema claro é o padrão
+    client.put("/api/settings", json={"currency": "USD", "lang": "en", "theme": "dark"})
+    saved = client.get("/api/settings").json()
+    assert saved["currency"] == "USD" and saved["theme"] == "dark"
 
 
 def test_delete_budget_with_special_characters(client):

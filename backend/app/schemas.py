@@ -93,13 +93,51 @@ class BudgetIn(BaseModel):
 class SettingsIn(BaseModel):
     currency: Literal["BRL", "USD", "EUR", "GBP"] = "BRL"
     lang: Literal["pt", "en"] = "pt"
-    theme: Literal["dark", "light"] = "dark"
+    theme: Literal["dark", "light"] = "light"
 
 
 class ParseIn(BaseModel):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
     today: Optional[Date] = None
     lang: Literal["pt", "en"] = "pt"
+
+
+ReceiptMime = Literal["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]
+
+
+class ReceiptScanIn(BaseModel):
+    # Foto em base64 (sem o prefixo "data:"). O app reduz a imagem antes de enviar;
+    # o teto aqui (~5 MB de imagem) fica abaixo do limite de corpo da Vercel (4,5 MB) com folga de base64.
+    image: Annotated[str, StringConstraints(strip_whitespace=True, min_length=100, max_length=7_000_000)]
+    mime_type: ReceiptMime
+    today: Optional[Date] = None
+    lang: Literal["pt", "en"] = "pt"
+
+
+class ReceiptItemIn(BaseModel):
+    description: Title
+    quantity: Optional[Annotated[Decimal, Field(gt=0, lt=10_000, max_digits=10, decimal_places=3)]] = None
+    amount: Money
+    category: str
+
+    @model_validator(mode="after")
+    def _validate(self) -> "ReceiptItemIn":
+        _check_category("variable", self.category)
+        return self
+
+
+class ReceiptIn(BaseModel):
+    store_name: Optional[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]] = None
+    date: Date
+    discount: Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)] = Decimal("0")
+    printed_total: Optional[Money] = None
+    items: list[ReceiptItemIn] = Field(min_length=1, max_length=150)
+
+    @model_validator(mode="after")
+    def _validate(self) -> "ReceiptIn":
+        if self.discount >= sum(i.amount for i in self.items):
+            raise ValueError("O desconto precisa ser menor que a soma dos itens.")
+        return self
 
 
 def validate_month(month: str) -> str:

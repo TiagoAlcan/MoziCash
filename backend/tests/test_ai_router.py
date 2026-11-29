@@ -1,5 +1,6 @@
 """Escolha entre Gemini Flash e Flash Lite (custo x volume) e troca automática em falhas."""
 
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
@@ -86,3 +87,20 @@ async def test_invalid_key_does_not_retry():
     client, calls = _client_with([QuotaError(400)])
     assert await client._generate("p", _AiTransaction) is None
     assert calls == [FLASH]
+
+
+@pytest.mark.anyio
+async def test_read_receipt_sends_image_and_prompt():
+    client, calls = _client_with(['{"is_receipt": true, "items": []}'])
+    seen = {}
+
+    async def generate_content(model, contents, config):
+        seen["contents"] = contents
+        return SimpleNamespace(text='{"is_receipt": true, "items": []}')
+
+    client._client.aio.models.generate_content = generate_content
+    result = await client.read_receipt(b"\xff\xd8\xffimg", "image/jpeg", date(2026, 11, 20), "pt")
+    assert result == {"is_receipt": True, "items": []}
+    image, prompt = seen["contents"]
+    assert image.inline_data.data == b"\xff\xd8\xffimg" and image.inline_data.mime_type == "image/jpeg"
+    assert "Supermercado" in prompt and "2026-11-20" in prompt
