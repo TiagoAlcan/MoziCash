@@ -9,6 +9,25 @@ Você cadastra a receita e os gastos fixos uma vez, registra os gastos do dia a 
 
 **Stack:** React + Tailwind (telas) · Python/FastAPI (API) · Supabase (PostgreSQL + login) · Google Gemini Flash / Flash Lite (IA opcional) · Vercel (hospedagem).
 
+## Arquitetura
+
+![Arquitetura do MoziCash: entradas por voz, texto, foto e recorrentes passam pelo navegador, pela API com regras e Gemini, e viram lançamentos revisados e o plano de economia](docs/arquitetura.svg)
+
+Cada linha do desenho é um caminho de entrada, da esquerda (o que a pessoa faz) para a direita (o que ela vê pronto):
+
+| Entrada | No navegador | Na API (NLP) | Resultado |
+|---------|--------------|--------------|-----------|
+| **Voz** | O Mozi grava o áudio e converte para WAV 16 kHz | `/api/assistant/voice`: o Gemini transcreve e extrai o lançamento | Cartão "Entendi assim" para confirmar |
+| **Texto** | Chat do Mozi, que aceita correções ("foi 45", "foi ontem") | `/api/assistant/parse`: regras locais + Gemini + conferência | Lançamento salvo só depois da confirmação |
+| **Foto da nota** | Arquivo, webcam ou arrastar no computador; câmera ou galeria no celular | `/api/receipts/scan`: o Gemini lê os itens | Um lançamento por categoria |
+| **Recorrentes** | Receita e contas fixas cadastradas uma vez | `finance.py` + `insights.py` | Resumo do mês e "Onde economizar" |
+
+- **Conferência (NLP):** antes de salvar, a API compara o que a IA extraiu com a frase original (valor citado, data no futuro ou antiga, categoria não reconhecida) e devolve os pontos a confirmar.
+- **Sem IA, o app continua funcionando:** frases, correções e dicas caem nas regras locais. Só a leitura de nota e a transcrição de áudio dependem do Gemini (sem ele, a voz usa o reconhecimento do navegador).
+- **Dados:** o Supabase guarda tudo com Row Level Security; cada pessoa só vê os próprios lançamentos.
+
+Detalhes de camadas, modelo de dados e rotas: [docs/02-arquitetura.md](docs/02-arquitetura.md). O desenho fica em [`docs/arquitetura.svg`](docs/arquitetura.svg).
+
 ---
 
 ## Sumário
@@ -100,16 +119,16 @@ Saúde do backend: `curl http://localhost:8000/api/health`. Documentação inter
 | 3 | Clicar no link do e-mail | Volta ao app já logado, com o quadro **Primeiros passos (0 de 3)** |
 | 4 | **Cadastrar receita** (Salário, R$ 6.000, dia 5) e **Cadastrar gasto fixo** (Aluguel, R$ 2.000, dia 10) | O quadro avança para 2 de 3; os itens aparecem em **Recorrentes** |
 | 5 | No Resumo, **Lançar todos** nas sugestões do mês | O topo mostra "Você ainda pode gastar R$ 4.000,00"; as sugestões não duplicam |
-| 6 | **Registrar gasto → Chat**: `gastei 45 reais no almoço ontem` → **Extrair** | Título *Almoço*, R$ 45,00, data de ontem, *Alimentação*. Ao salvar, o quadro Primeiros passos some |
-| 7 | **Chat**: `almocei no shopping` | O valor fica vazio e destacado (o app não inventa valor) |
-| 8 | **Voz** (Chrome, Edge ou Safari): *"gastei 30 reais de uber hoje"* | Mesmo resultado do chat |
+| 6 | Clicar no **Mozi** (notinha no canto inferior direito) e escrever `gastei 45 reais no almoço ontem` | Cartão "Entendi assim": *Almoço*, R$ 45,00, ontem, *Alimentação*, com a conferência ok. **Está certo, salvar** grava o lançamento |
+| 7 | No Mozi: `almocei no shopping`, depois `60 reais` | Primeiro ele pergunta "Quanto foi?" (o app não inventa valor); a resposta completa o mesmo cartão |
+| 8 | No Mozi, tocar no microfone e falar *"gastei 30 reais de uber hoje"* → **Pronto** | Mesmo resultado do chat, com a transcrição na conversa. Funciona em qualquer navegador que permita o microfone |
 | 9 | **Limites**: R$ 50 em *Alimentação*; depois mais R$ 10 de almoço | Aviso de limite estourado ao salvar; barra vermelha |
 | 10 | **Lançamentos**: clicar em *pendente* num gasto fixo | Vira *pago*; o Resumo mostra quanto falta pagar |
 | 11 | **Lançamentos → CSV** e **PDF** | Baixam `mozicash_AAAA-MM.csv/.pdf` só com o mês escolhido |
-| 12 | **Onde economizar** | Sugestões com os seus números e a origem (*IA* ou *regras*) |
+| 12 | **Onde economizar** | Quanto dá para guardar por mês e no ano, o que isso muda (reserva de emergência, taxa de poupança) e os passos numerados. O mesmo resumo aparece no Resumo |
 | 13 | Sair, depois **Entrar → Esqueci minha senha** | E-mail com link; ao abrir, a tela **Crie sua nova senha** e depois o app |
 | 14 | Criar uma **segunda conta** numa janela anônima | Ela não vê nada da primeira |
-| 15 | **Escanear nota** (cabeçalho ou *Nota fiscal* no Resumo) → foto de um cupom | Itens listados com categoria, total por categoria e total da compra; ao salvar, um lançamento por categoria com o selo **Nota** |
+| 15 | **Escanear nota** (cabeçalho ou *Nota fiscal* no Resumo) → no computador, arquivo ou webcam; no celular, câmera ou galeria | Itens listados com categoria, total por categoria e total da compra; ao salvar, um lançamento por categoria com o selo **Nota** |
 | 16 | Clicar no selo **Nota** de um lançamento | Itens da nota; **Excluir nota e lançamentos** remove tudo que ela gerou |
 
 Critérios de aceite completos: [docs/03-criterios-de-teste.md](docs/03-criterios-de-teste.md).
@@ -119,11 +138,11 @@ Critérios de aceite completos: [docs/03-criterios-de-teste.md](docs/03-criterio
 ## 3. Testes automáticos
 
 ```bash
-.venv/bin/pytest backend     # 68 testes do backend (não usam Supabase nem Gemini reais)
+.venv/bin/pytest backend     # 125 testes do backend (não usam Supabase nem Gemini reais)
 npm run lint                 # checagem de tipos do frontend
 ```
 
-Incluem os testes de segurança (`backend/tests/test_security.py`) e da troca entre modelos de IA (`backend/tests/test_ai_router.py`).
+Incluem os testes de segurança (`backend/tests/test_security.py`), da troca entre modelos de IA (`backend/tests/test_ai_router.py`) e do assistente por voz/chat com a conferência dos dados (`backend/tests/test_assistant.py`).
 
 ---
 
@@ -180,6 +199,8 @@ uv pip compile requirements.in --python-version 3.12 --generate-hashes -o requir
 ## 5. IA: Flash e Flash Lite
 
 > **Nota fiscal por foto** (`/api/receipts`): o Gemini lê a imagem e devolve os itens com uma categoria sugerida. O backend descarta linhas ilegíveis, troca categorias inválidas pelas regras locais, recalcula o total a partir dos itens e avisa se ele não bate com o total impresso. O usuário revisa antes de salvar. Essa função **depende da IA**: sem `GEMINI_API_KEY`, o botão explica que ela não está disponível. A foto não é armazenada. Tempo máximo da leitura: `RECEIPT_TIMEOUT_SECONDS` (padrão 25 s).
+
+> **Voz** (`/api/assistant/voice`): o app grava o áudio (no máximo 30 s), converte para WAV mono 16 kHz e o Gemini transcreve e extrai o lançamento numa chamada só. Isso substituiu o reconhecimento de voz do navegador, que falhava com "network" fora do Chrome ou sem acesso ao serviço do Google. Tempo máximo: `VOICE_TIMEOUT_SECONDS` (padrão 20 s).
 
 O app usa o Gemini para interpretar frases ("almoço 32 reais") e escrever as sugestões de economia. Para gastar pouco sem deixar de funcionar, ele alterna entre dois modelos:
 
@@ -240,7 +261,8 @@ Para gerar o PDF de novo depois de editar o HTML (precisa de Google Chrome ou Ch
 | Push não atualizou o site | Só a `main` vai para produção; outras branches geram *preview* ([seção 4](#4-publicação-vercel)) |
 | `No module named venv` / `pip` | `sudo apt install python3-venv python3-pip` |
 | `Address already in use` | Porta 8000/5173 ocupada: `API_PORT=8001 ./scripts/dev.sh` |
-| Botão de voz indisponível | Use Chrome, Edge ou Safari (o Firefox não tem reconhecimento de voz) |
+| Microfone ou webcam bloqueados | Clique no cadeado ao lado do endereço do site e permita **Microfone**/**Câmera**; depois tente de novo |
+| Voz não transcreve | A transcrição usa o Gemini: confira `GEMINI_API_KEY`. Sem ela, o app usa o reconhecimento do navegador (Chrome, Edge ou Safari) |
 
 Mais casos em [docs/05-guia-de-configuracao.md](docs/05-guia-de-configuracao.md#12-problemas-comuns).
 
@@ -252,6 +274,7 @@ Mais casos em [docs/05-guia-de-configuracao.md](docs/05-guia-de-configuracao.md#
 |-----------|----------|
 | [docs/MoziCash-manual-do-usuario.pdf](docs/MoziCash-manual-do-usuario.pdf) | Manual do usuário, do primeiro acesso ao dia a dia |
 | [docs/01-visao-do-produto.md](docs/01-visao-do-produto.md) | Problema, público, regras de negócio, requisitos |
+| [docs/arquitetura.svg](docs/arquitetura.svg) | Desenho da arquitetura (o mesmo do início deste README) |
 | [docs/02-arquitetura.md](docs/02-arquitetura.md) | Camadas, modelo de dados, fluxos e API |
 | [docs/03-criterios-de-teste.md](docs/03-criterios-de-teste.md) | Casos de teste e critério de "pronto" da v1 |
 | [docs/04-revisao-tecnica.md](docs/04-revisao-tecnica.md) | Revisão do código original e o que já foi corrigido |

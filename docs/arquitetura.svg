@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 830" width="1340" height="830" font-family="Virgil, &#x27;Segoe Print&#x27;, &#x27;Comic Sans MS&#x27;, &#x27;Comic Neue&#x27;, &#x27;Chalkboard SE&#x27;, cursive">
+<title>Arquitetura do MoziCash</title>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9" fill="none" stroke="#1e1e1e" stroke-width="1.6"/></marker>
+  <marker id="arrow-brown" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9" fill="none" stroke="#9c5b00" stroke-width="1.6"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="670.0" y="46" font-size="28" fill="#1e1e1e" text-anchor="middle" font-weight="normal">MoziCash · arquitetura</text>
+<rect x="40" y="68" width="1260" height="64" rx="10" fill="#fff3bf" stroke="#f59f00" stroke-width="2"/>
+<text x="670.0" y="94" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">NEGÓCIO: a pessoa não sabe quanto ainda pode gastar no mês e desiste de anotar gastos porque dá trabalho.</text>
+<text x="670.0" y="117" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">SOLUÇÃO: registrar do jeito mais natural (voz, texto ou foto), conferir com NLP antes de salvar e mostrar onde economizar.</text>
+<rect x="245" y="150" width="815" height="600" rx="22" fill="#e6fcf5" fill-opacity="0.6" stroke="#96f2d7" stroke-width="2"/>
+<text x="265" y="180" font-size="16" fill="#0c8599" text-anchor="start" font-weight="normal">Vercel  ·  React (Vite) + API FastAPI (Python)  ·  dados no Supabase</text>
+<text x="380" y="215" font-size="16" fill="#c2410c" text-anchor="middle" font-weight="normal">ENTRADA · navegador</text>
+<text x="650" y="215" font-size="16" fill="#495057" text-anchor="middle" font-weight="normal">NLP · regras + IA</text>
+<text x="920" y="215" font-size="16" fill="#b58100" text-anchor="middle" font-weight="normal">PRONTO · revisado</text>
+<rect x="35" y="243" width="185" height="56" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="127.5" y="266.4" font-size="14" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Voz</text>
+<text x="127.5" y="285.4" font-size="14" fill="#1e1e1e" text-anchor="middle" font-weight="normal">(fala do usuário)</text>
+<rect x="260" y="240" width="240" height="62" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="380.0" y="266.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Mozi grava o áudio</text>
+<text x="380.0" y="286.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">WAV 16 kHz no app</text>
+<rect x="530" y="240" width="240" height="62" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="650.0" y="266.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">/assistant/voice</text>
+<text x="650.0" y="286.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Gemini transcreve + extrai</text>
+<rect x="800" y="240" width="240" height="62" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="920.0" y="266.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Cartão “Entendi assim”</text>
+<text x="920.0" y="286.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">valor, data e categoria</text>
+<path d="M220 271.0 L256 271.0" stroke="#1e1e1e" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M500 271.0 L526 271.0" stroke="#1e1e1e" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M770 271.0 L796 271.0" stroke="#1e1e1e" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="35" y="333" width="185" height="56" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="127.5" y="356.4" font-size="14" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Texto no chat</text>
+<text x="127.5" y="375.4" font-size="14" fill="#1e1e1e" text-anchor="middle" font-weight="normal">“almoço 32 reais”</text>
+<rect x="260" y="330" width="240" height="62" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="380.0" y="356.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Chat do Mozi</text>
+<text x="380.0" y="376.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">correções: “foi 45”</text>
+<rect x="530" y="330" width="240" height="62" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="650.0" y="356.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">/assistant/parse</text>
+<text x="650.0" y="376.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">regras + Gemini + checagem</text>
+<rect x="800" y="330" width="240" height="62" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="920.0" y="356.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">transactions</text>
+<text x="920.0" y="376.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">salvo só após confirmar</text>
+<path d="M220 361.0 L256 361.0" stroke="#1e1e1e" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M500 361.0 L526 361.0" stroke="#1e1e1e" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M770 361.0 L796 361.0" stroke="#1e1e1e" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="35" y="423" width="185" height="56" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="127.5" y="446.4" font-size="14" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Foto da nota</text>
+<text x="127.5" y="465.4" font-size="14" fill="#1e1e1e" text-anchor="middle" font-weight="normal">arquivo, webcam, câmera</text>
+<rect x="260" y="420" width="240" height="62" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="380.0" y="446.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Foto reduzida</text>
+<text x="380.0" y="466.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">JPEG até 2000 px</text>
+<rect x="530" y="420" width="240" height="62" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="650.0" y="446.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">/receipts/scan</text>
+<text x="650.0" y="466.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Gemini lê os itens</text>
+<rect x="800" y="420" width="240" height="62" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="920.0" y="446.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">receipts + itens</text>
+<text x="920.0" y="466.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">1 lançamento por categoria</text>
+<path d="M220 451.0 L256 451.0" stroke="#1e1e1e" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M500 451.0 L526 451.0" stroke="#1e1e1e" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M770 451.0 L796 451.0" stroke="#1e1e1e" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="35" y="513" width="185" height="56" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="127.5" y="536.4" font-size="14" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Receita e contas</text>
+<text x="127.5" y="555.4" font-size="14" fill="#1e1e1e" text-anchor="middle" font-weight="normal">fixas (recorrentes)</text>
+<rect x="260" y="510" width="240" height="62" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="380.0" y="536.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Lançamentos do mês</text>
+<text x="380.0" y="556.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">+ limites por categoria</text>
+<rect x="530" y="510" width="240" height="62" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="650.0" y="536.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">finance.py + insights</text>
+<text x="650.0" y="556.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">resumo · 50-30-20 · regras</text>
+<rect x="800" y="510" width="240" height="62" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="920.0" y="536.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Onde economizar</text>
+<text x="920.0" y="556.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">+R$/mês · reserva · poupança</text>
+<path d="M220 541.0 L256 541.0" stroke="#1e1e1e" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M500 541.0 L526 541.0" stroke="#1e1e1e" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M770 541.0 L796 541.0" stroke="#1e1e1e" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="25" y="228" width="1030" height="86" rx="18" fill="none" stroke="#2f9e44" stroke-width="2.5" stroke-dasharray="10 7"/>
+<text x="265" y="615" font-size="16" fill="#e8590c" text-anchor="start" font-weight="normal">Camada de IA e regras usada pela API</text>
+<rect x="260" y="628" width="240" height="62" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="380.0" y="654.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Gemini Flash ⇄ Flash Lite</text>
+<text x="380.0" y="674.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">troca sozinho em 429/503</text>
+<rect x="530" y="628" width="240" height="62" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="650.0" y="654.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Regras locais (sem IA)</text>
+<text x="650.0" y="674.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">parser.py · insights.py</text>
+<rect x="800" y="628" width="240" height="62" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="920.0" y="654.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Conferência (NLP)</text>
+<text x="920.0" y="674.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">checks + dúvidas da IA</text>
+<rect x="260" y="702" width="780" height="38" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="650.0" y="726.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Supabase: login (Auth) + Postgres com RLS — cada pessoa só vê os próprios dados</text>
+<rect x="1090" y="285" width="210" height="110" rx="16" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="1195.0" y="325.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">App MoziCash</text>
+<text x="1195.0" y="345.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Resumo + Mozi</text>
+<text x="1195.0" y="365.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">(mascote que conversa)</text>
+<rect x="1105" y="450" width="180" height="84" rx="16" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="1195.0" y="487.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">Você</text>
+<text x="1195.0" y="507.25" font-size="15" fill="#1e1e1e" text-anchor="middle" font-weight="normal">(quem usa o app)</text>
+<path d="M1195 395 L1195 446" stroke="#1e1e1e" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M1040 271.0 Q1065 305.5 1086 340" stroke="#9c5b00" stroke-width="2" fill="none" marker-end="url(#arrow-brown)"/>
+<path d="M1040 361.0 Q1065 350.5 1086 340" stroke="#9c5b00" stroke-width="2" fill="none" marker-end="url(#arrow-brown)"/>
+<path d="M1040 451.0 Q1065 395.5 1086 340" stroke="#9c5b00" stroke-width="2" fill="none" marker-end="url(#arrow-brown)"/>
+<path d="M1040 541.0 Q1065 440.5 1086 340" stroke="#9c5b00" stroke-width="2" fill="none" marker-end="url(#arrow-brown)"/>
+<line x1="300" y1="790" x2="350" y2="790" stroke="#2f9e44" stroke-width="2.5" stroke-dasharray="10 7"/>
+<text x="362" y="795" font-size="14" fill="#1e1e1e" text-anchor="start" font-weight="normal">fluxo de voz refeito: o áudio é gravado no app e transcrito pelo Gemini (não depende do serviço de voz do navegador)</text>
+</svg>
