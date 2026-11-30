@@ -108,7 +108,7 @@ export const WebcamCapture: React.FC<WebcamCaptureProps> = ({ isPt, onCapture, o
           </div>
         )}
         {ready && (
-          <div className="pointer-events-none absolute inset-[8%] border-2 border-dashed border-white/50 rounded-lg" aria-hidden="true" />
+          <div className="pointer-events-none absolute inset-[8%] border-2 border-dashed border-accent-400/80 rounded-lg shadow-[0_0_0_9999px_rgba(0,0,0,0.25)]" aria-hidden="true" />
         )}
       </div>
       <p className="text-xs text-slate-400 text-center">
