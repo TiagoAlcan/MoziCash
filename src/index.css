@@ -238,3 +238,34 @@
     display: none !important;
   }
 }
+
+/* ---------------------------------------------------------------------
+   Mozi, a notinha mascote do assistente
+   --------------------------------------------------------------------- */
+@keyframes mozi-float {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-5px) rotate(3deg); }
+}
+@keyframes mozi-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes mozi-wave {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  70% { transform: rotate(-28deg); }
+  80% { transform: rotate(8deg); }
+  90% { transform: rotate(-20deg); }
+}
+@keyframes mozi-bubble-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mozi-talk {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.6); }
+}
+.mozi-float { animation: mozi-float 3.2s ease-in-out infinite; transform-origin: 50% 90%; }
+.mozi-eye { animation: mozi-blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
+.mozi-arm { animation: mozi-wave 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 85% 85%; }
+.mozi-mouth-talk { animation: mozi-talk 0.35s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.mozi-bubble { animation: mozi-bubble-in 0.35s ease-out both; }

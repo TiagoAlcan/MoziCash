@@ -35,6 +35,8 @@ class Settings:
     ai_timeout_seconds: float = field(default_factory=lambda: float(_env("AI_TIMEOUT_SECONDS", default="10")))
     # Ler a foto de uma nota leva mais tempo que interpretar uma frase (limite da função na Vercel: 30 s).
     receipt_timeout_seconds: float = field(default_factory=lambda: float(_env("RECEIPT_TIMEOUT_SECONDS", default="25")))
+    # Áudio: transcrição + extração na mesma chamada.
+    voice_timeout_seconds: float = field(default_factory=lambda: float(_env("VOICE_TIMEOUT_SECONDS", default="20")))
     cors_origins: tuple[str, ...] = field(
         default_factory=lambda: tuple(
             o.strip() for o in _env("CORS_ORIGINS", default="http://localhost:5173").split(",") if o.strip()

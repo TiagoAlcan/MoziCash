@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
 import type {
   CurrencyCode,
   FinancialSummary,
+  InsightsResponse,
   LanguageCode,
   Meta,
   RecurringInput,
@@ -38,6 +39,8 @@ import { AiInsightsModal } from './components/AiInsightsModal.tsx';
 import { TransactionFormModal } from './components/TransactionFormModal.tsx';
 import { ReceiptScanModal } from './components/ReceiptScanModal.tsx';
 import { ReceiptDetailsModal } from './components/ReceiptDetailsModal.tsx';
+import { MoziAssistant, type AssistantIntent } from './components/MoziAssistant.tsx';
+import { SavingsSnapshot } from './components/SavingsSnapshot.tsx';
 
 type Notice = { kind: 'error' | 'success' | 'warning'; text: string };
 
@@ -96,7 +99,12 @@ export default function App() {
 
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [formMode, setFormMode] = useState<'voice' | 'chat' | 'manual'>('manual');
+  const [formDraft, setFormDraft] = useState<TransactionInput | null>(null);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantIntent, setAssistantIntent] = useState<AssistantIntent>(null);
+  const [insights, setInsights] = useState<InsightsResponse | null>(null);
+  const [insightsLoading, setInsightsLoading] = useState(false);
+  const [insightsError, setInsightsError] = useState<string | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [recurringAutoOpen, setRecurringAutoOpen] = useState<RecurringType | null>(null);
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
@@ -203,6 +211,28 @@ export default function App() {
   useEffect(() => {
     refreshMonth();
   }, [refreshMonth]);
+
+  // Análise de "onde economizar": carregada uma vez por mudança de dados e usada no resumo, na aba e pelo Mozi.
+  const loadInsights = useCallback(async () => {
+    if (!session) return;
+    setInsightsLoading(true);
+    setInsightsError(null);
+    try {
+      setInsights(await api.insights(selectedMonth, lang, currency));
+    } catch (err) {
+      setInsightsError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setInsightsLoading(false);
+    }
+  }, [session?.user.id, selectedMonth, lang, currency]);
+
+  useEffect(() => {
+    setInsights(null);
+  }, [selectedMonth]);
+
+  useEffect(() => {
+    if (dataVersion > 0 && settingsLoaded) loadInsights();
+  }, [dataVersion, loadInsights, settingsLoaded]);
 
   const refreshRecurring = async () => setRecurring(await api.listRecurring());
 
@@ -336,14 +366,21 @@ export default function App() {
   };
 
   const handleOpenNew = (mode: 'voice' | 'chat' | 'manual' = 'manual') => {
+    if (mode !== 'manual') {
+      setAssistantIntent(null);
+      // Muda a intenção depois de abrir, para o efeito disparar mesmo se o painel já estava aberto
+      setTimeout(() => setAssistantIntent(mode), 0);
+      setAssistantOpen(true);
+      return;
+    }
     setEditingTransaction(null);
-    setFormMode(mode);
+    setFormDraft(null);
     setIsFormOpen(true);
   };
 
   const handleEdit = (tx: Transaction) => {
     setEditingTransaction(tx);
-    setFormMode('manual');
+    setFormDraft(null);
     setIsFormOpen(true);
   };
 
@@ -471,6 +508,15 @@ export default function App() {
 
             <DashboardOverview summary={summary} month={selectedMonth} currency={currency} lang={lang} />
 
+            <SavingsSnapshot
+              insights={insights}
+              loading={insightsLoading}
+              summary={summary}
+              currency={currency}
+              lang={lang}
+              onOpen={() => setCurrentTab('insights')}
+            />
+
             <RecurringSuggestions
               pending={pending}
               month={selectedMonth}
@@ -568,7 +614,15 @@ export default function App() {
         )}
 
         {currentTab === 'insights' && (
-          <AiInsightsModal month={selectedMonth} dataVersion={dataVersion} currency={currency} lang={lang} />
+          <AiInsightsModal
+            insights={insights}
+            loading={insightsLoading}
+            error={insightsError}
+            onRefresh={loadInsights}
+            summary={summary}
+            currency={currency}
+            lang={lang}
+          />
         )}
       </main>
 
@@ -593,10 +647,12 @@ export default function App() {
         onClose={() => {
           setIsFormOpen(false);
           setEditingTransaction(null);
+          setFormDraft(null);
         }}
         onSave={handleSaveTransaction}
         initialTransaction={editingTransaction}
-        initialMode={formMode}
+        initialDraft={formDraft}
+        onOpenAssistant={() => handleOpenNew('chat')}
         meta={meta}
         currency={currency}
         lang={lang}
@@ -609,6 +665,28 @@ export default function App() {
         meta={meta}
         currency={currency}
         lang={lang}
+      />
+
+      <MoziAssistant
+        isOpen={assistantOpen}
+        onOpenChange={(open) => {
+          setAssistantOpen(open);
+          if (!open) setAssistantIntent(null);
+        }}
+        intent={assistantIntent}
+        meta={meta}
+        summary={summary}
+        insights={insights}
+        currency={currency}
+        lang={lang}
+        onSave={(tx) => handleSaveTransaction(tx)}
+        onEditDraft={(tx) => {
+          setEditingTransaction(null);
+          setFormDraft(tx);
+          setIsFormOpen(true);
+        }}
+        onOpenReceipt={() => setIsReceiptOpen(true)}
+        onOpenSavings={() => setCurrentTab('insights')}
       />
 
       <ReceiptDetailsModal
