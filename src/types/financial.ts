@@ -109,6 +109,25 @@ export interface ParsedEntry {
   missing: string[];
 }
 
+/** Rascunho em revisão no chat, enviado de volta para aplicar correções ("na verdade foi 45"). */
+export interface DraftContext {
+  type: TransactionType;
+  title: string;
+  date: string;
+  amount: number | null;
+  category: string;
+}
+
+export interface ParseResult {
+  data: ParsedEntry;
+  source: 'ia' | 'regras';
+  /** Conferência automática: pontos que o usuário deve confirmar antes de salvar. */
+  checks: string[];
+  /** A mensagem corrigiu o rascunho anterior em vez de criar um novo lançamento. */
+  correction: boolean;
+  transcript?: string;
+}
+
 export interface ReceiptItem {
   description: string;
   quantity: number | null;

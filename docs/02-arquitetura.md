@@ -4,6 +4,8 @@
 
 ## 1. Visão geral
 
+![Arquitetura do MoziCash](arquitetura.svg)
+
 ```
 Navegador ─ React 19 + Tailwind 4 (Vite)
    │  1. login/sessão ─────────────────────────────►  Supabase Auth
@@ -51,7 +53,9 @@ Decisões principais:
 | `backend/tests/*` | Testes (pytest) com banco em memória. |
 | `src/lib/supabase.ts` | Cliente Supabase do navegador (apenas login). |
 | `src/services/api.ts` | Todas as chamadas ao backend. |
-| `src/services/speech.ts` | Reconhecimento de voz do navegador. |
+| `src/utils/audio.ts` | Grava a voz no app e converte para WAV 16 kHz (enviado a `/api/assistant/voice`). |
+| `src/services/speech.ts` | Reconhecimento de voz do navegador (só quando a IA não está configurada). |
+| `src/components/MoziAssistant.tsx` | Mozi: chat por voz/texto, cartão de confirmação e correções. |
 | `src/App.tsx` | Sessão, mês selecionado, estado e ações. |
 | `src/components/*` | Telas. |
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Camera, Check, ImageUp, Loader2, Plus, ReceiptText, RotateCcw, Trash2, X } from 'lucide-react';
+import { AlertCircle, Camera, Check, FolderOpen, ImageUp, Loader2, Plus, ReceiptText, RotateCcw, Trash2, Webcam, X } from 'lucide-react';
+import { WebcamCapture } from './WebcamCapture.tsx';
 import type { CurrencyCode, LanguageCode, Meta, ReceiptItem, ReceiptSaveResult } from '../types/financial.ts';
 import { formatCurrency } from '../services/i18n.ts';
 import { api } from '../services/api.ts';
@@ -35,6 +36,15 @@ const toDraftItem = (item: ReceiptItem): DraftItem => ({
 });
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
+/** Celular/tablet: oferece câmera nativa e galeria. Computador: webcam e explorador de arquivos. */
+const isMobileDevice = () => {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  const ipadOs = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || ipadOs;
+};
+const hasCameraApi = () => typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
+
 export const ReceiptScanModal: React.FC<ReceiptScanModalProps> = ({ isOpen, onClose, onSaved, meta, currency, lang }) => {
   const isPt = lang === 'pt';
   const M = (v: number) => formatCurrency(v, currency, lang);
@@ -51,6 +61,9 @@ export const ReceiptScanModal: React.FC<ReceiptScanModalProps> = ({ isOpen, onCl
   const [discount, setDiscount] = useState('');
   const [printedTotal, setPrintedTotal] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [webcamOpen, setWebcamOpen] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const mobile = isMobileDevice();
 
   const reset = () => {
     setStep('pick');
@@ -62,6 +75,8 @@ export const ReceiptScanModal: React.FC<ReceiptScanModalProps> = ({ isOpen, onCl
     setItems([]);
     setDiscount('');
     setPrintedTotal(null);
+    setWebcamOpen(false);
+    setDragging(false);
   };
 
   useEffect(() => {
@@ -72,11 +87,27 @@ export const ReceiptScanModal: React.FC<ReceiptScanModalProps> = ({ isOpen, onCl
     if (preview) URL.revokeObjectURL(preview);
   }, [preview]);
 
+  // Desktop: colar a imagem com Ctrl+V (ex.: print da nota, foto copiada do WhatsApp Web)
+  useEffect(() => {
+    if (!isOpen || step !== 'pick' || !meta.ai_enabled) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
+      if (file) {
+        e.preventDefault();
+        void handleFile(file);
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, step, meta.ai_enabled]);
+
   if (!isOpen) return null;
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
     setError(null);
+    setWebcamOpen(false);
     setStep('reading');
     try {
       const image = await prepareReceiptImage(file);
@@ -222,28 +253,78 @@ export const ReceiptScanModal: React.FC<ReceiptScanModalProps> = ({ isOpen, onCl
                     : 'Receipt scanning uses AI, which is not configured on this server. Use chat or manual entry instead.'}
                 </div>
               )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  disabled={!meta.ai_enabled}
-                  onClick={() => cameraInput.current?.click()}
-                  className="flex flex-col items-center gap-2 p-5 rounded-xl bg-accent-600 hover:bg-accent-700 text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              {webcamOpen ? (
+                <WebcamCapture isPt={isPt} onCapture={handleFile} onCancel={() => setWebcamOpen(false)} />
+              ) : mobile ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    disabled={!meta.ai_enabled}
+                    onClick={() => cameraInput.current?.click()}
+                    className="flex flex-col items-center gap-2 p-5 rounded-xl bg-accent-600 hover:bg-accent-700 text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Camera className="w-7 h-7" />
+                    <span className="text-sm font-semibold">{isPt ? 'Tirar foto' : 'Take photo'}</span>
+                    <span className="text-xs opacity-80">{isPt ? 'Abre a câmera do celular' : 'Opens your phone camera'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!meta.ai_enabled}
+                    onClick={() => galleryInput.current?.click()}
+                    className="flex flex-col items-center gap-2 p-5 rounded-xl border border-ink/15 hover:bg-ink/5 text-fg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <ImageUp className="w-7 h-7 text-accent-400" />
+                    <span className="text-sm font-semibold">{isPt ? 'Escolher da galeria' : 'Choose from gallery'}</span>
+                    <span className="text-xs text-slate-400">{isPt ? 'Fotos e prints já salvos' : 'Saved photos and screenshots'}</span>
+                  </button>
+                </div>
+              ) : (
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (meta.ai_enabled) setDragging(true);
+                  }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragging(false);
+                    if (meta.ai_enabled) void handleFile(e.dataTransfer.files?.[0]);
+                  }}
+                  className={`rounded-xl border-2 border-dashed p-4 transition-colors ${
+                    dragging ? 'border-accent-500 bg-accent-500/10' : 'border-ink/15'
+                  }`}
                 >
-                  <Camera className="w-7 h-7" />
-                  <span className="text-sm font-semibold">{isPt ? 'Tirar foto' : 'Take photo'}</span>
-                  <span className="text-xs opacity-80">{isPt ? 'Abre a câmera do celular' : 'Opens your phone camera'}</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={!meta.ai_enabled}
-                  onClick={() => galleryInput.current?.click()}
-                  className="flex flex-col items-center gap-2 p-5 rounded-xl border border-ink/15 hover:bg-ink/5 text-fg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <ImageUp className="w-7 h-7 text-accent-400" />
-                  <span className="text-sm font-semibold">{isPt ? 'Escolher da galeria' : 'Choose from gallery'}</span>
-                  <span className="text-xs text-slate-400">{isPt ? 'JPG, PNG, WEBP ou HEIC' : 'JPG, PNG, WEBP or HEIC'}</span>
-                </button>
-              </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      disabled={!meta.ai_enabled}
+                      onClick={() => galleryInput.current?.click()}
+                      className="flex flex-col items-center gap-2 p-5 rounded-xl bg-accent-600 hover:bg-accent-700 text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <FolderOpen className="w-7 h-7" />
+                      <span className="text-sm font-semibold">{isPt ? 'Escolher arquivo' : 'Choose a file'}</span>
+                      <span className="text-xs opacity-80">{isPt ? 'Abre o explorador de arquivos' : 'Opens the file explorer'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!meta.ai_enabled || !hasCameraApi()}
+                      onClick={() => setWebcamOpen(true)}
+                      className="flex flex-col items-center gap-2 p-5 rounded-xl border border-ink/15 hover:bg-ink/5 text-fg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Webcam className="w-7 h-7 text-accent-400" />
+                      <span className="text-sm font-semibold">{isPt ? 'Usar a webcam' : 'Use the webcam'}</span>
+                      <span className="text-xs text-slate-400">{isPt ? 'Mostre a nota para a câmera' : 'Show the receipt to the camera'}</span>
+                    </button>
+                  </div>
+                  <p className="text-xs text-slate-400 text-center mt-3">
+                    {dragging
+                      ? isPt ? 'Solte a imagem aqui' : 'Drop the image here'
+                      : isPt
+                        ? 'ou arraste a foto para cá · ou cole com Ctrl+V · JPG, PNG, WEBP ou HEIC'
+                        : 'or drag the photo here · or paste with Ctrl+V · JPG, PNG, WEBP or HEIC'}
+                  </p>
+                </div>
+              )}
               <input
                 ref={cameraInput}
                 type="file"

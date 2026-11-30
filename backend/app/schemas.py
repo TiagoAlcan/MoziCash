@@ -96,10 +96,30 @@ class SettingsIn(BaseModel):
     theme: Literal["dark", "light"] = "light"
 
 
+class DraftIn(BaseModel):
+    """Rascunho que o usuário está revisando no chat (usado para aplicar correções como "na verdade foi 45")."""
+
+    type: Literal["income", "fixed", "variable"]
+    title: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] = ""
+    date: Optional[Date] = None
+    amount: Optional[Annotated[Decimal, Field(gt=0, lt=10_000_000_000, max_digits=14, decimal_places=2)]] = None
+    category: Annotated[str, StringConstraints(max_length=60)] = ""
+
+
 class ParseIn(BaseModel):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
     today: Optional[Date] = None
     lang: Literal["pt", "en"] = "pt"
+    previous: Optional[DraftIn] = None
+
+
+class VoiceIn(BaseModel):
+    # Áudio WAV mono 16 kHz em base64, gravado no navegador (máx. ~30 s ≈ 1,3 MB em base64).
+    audio: Annotated[str, StringConstraints(strip_whitespace=True, min_length=100, max_length=2_500_000)]
+    mime_type: Literal["audio/wav"] = "audio/wav"
+    today: Optional[Date] = None
+    lang: Literal["pt", "en"] = "pt"
+    previous: Optional[DraftIn] = None
 
 
 ReceiptMime = Literal["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]

@@ -1,17 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import type { CurrencyCode, LanguageCode, Meta, Transaction, TransactionInput, TransactionType } from '../types/financial.ts';
 import { translations } from '../services/i18n.ts';
-import { api } from '../services/api.ts';
-import { isSpeechSupported, startSpeechRecognition } from '../services/speech.ts';
 import { localToday } from '../utils/dates.ts';
-import { Mic, MicOff, MessageSquare, Edit3, X, Check, Sparkles, Loader2, AlertCircle } from 'lucide-react';
+import { X, Check, Sparkles, Loader2, AlertCircle, MessageCircle } from 'lucide-react';
 
 interface TransactionFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (tx: TransactionInput, id?: string) => Promise<void>;
   initialTransaction?: Transaction | null;
-  initialMode?: 'voice' | 'chat' | 'manual';
+  /** Lançamento já interpretado pelo Mozi, aberto aqui para ajustes finos. */
+  initialDraft?: TransactionInput | null;
+  /** Abre o Mozi (registro por voz ou texto livre). */
+  onOpenAssistant?: () => void;
   meta: Meta;
   currency: CurrencyCode;
   lang: LanguageCode;
@@ -24,23 +25,15 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
   onClose,
   onSave,
   initialTransaction,
-  initialMode = 'manual',
+  initialDraft,
+  onOpenAssistant,
   meta,
   currency,
   lang,
 }) => {
   const t = translations[lang];
   const isPt = lang === 'pt';
-  const speechOk = isSpeechSupported();
-
-  const [activeTab, setActiveTab] = useState<'voice' | 'chat' | 'manual'>(initialMode);
-  const [isRecording, setIsRecording] = useState(false);
-  const [speechRecognizer, setSpeechRecognizer] = useState<{ stop: () => void } | null>(null);
-  const [voiceTranscript, setVoiceTranscript] = useState('');
-  const [chatInput, setChatInput] = useState('');
-  const [isAiProcessing, setIsAiProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [aiNotice, setAiNotice] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<Set<Field>>(new Set());
 
   // Os 5 campos obrigatórios + tipo
@@ -63,10 +56,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     setCategory(meta.categories.variable[0]);
     setPaid(false);
     setMakeRecurring(false);
-    setVoiceTranscript('');
-    setChatInput('');
     setError(null);
-    setAiNotice(null);
     setHighlight(new Set());
   };
 
@@ -81,13 +71,24 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
       setAmount(initialTransaction.amount);
       setCategory(initialTransaction.category);
       setPaid(initialTransaction.paid);
-      setActiveTab('manual');
     } else {
       resetForm();
-      setActiveTab(initialMode);
+      if (initialDraft) {
+        setType(initialDraft.type);
+        setTitle(initialDraft.title);
+        setDate(initialDraft.date);
+        setDescription(initialDraft.description);
+        setAmount(initialDraft.amount > 0 ? initialDraft.amount : '');
+        setCategory(
+          meta.categories[initialDraft.type].includes(initialDraft.category)
+            ? initialDraft.category
+            : meta.categories[initialDraft.type][0],
+        );
+        if (!(initialDraft.amount > 0)) setHighlight(new Set<Field>(['amount']));
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialTransaction, initialMode, isOpen]);
+  }, [initialTransaction, initialDraft, isOpen]);
 
   const changeType = (next: TransactionType) => {
     setType(next);
@@ -101,70 +102,6 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
       next.delete(field);
       setHighlight(next);
     }
-  };
-
-  const processNaturalLanguageText = async (text: string) => {
-    if (!text.trim()) return;
-    setIsAiProcessing(true);
-    setError(null);
-    setAiNotice(null);
-    try {
-      const { data, source } = await api.parseEntry(text, lang);
-      setType(data.type);
-      setTitle(data.title || '');
-      setDate(data.date || localToday());
-      setDescription(data.description || text);
-      setAmount(data.amount ?? '');
-      setCategory(meta.categories[data.type].includes(data.category) ? data.category : meta.categories[data.type][0]);
-      setHighlight(new Set(data.missing as Field[]));
-
-      const origin =
-        source === 'ia'
-          ? isPt ? 'Interpretado pela IA.' : 'Parsed by AI.'
-          : isPt ? 'Interpretado em modo básico (sem IA).' : 'Parsed in basic mode (no AI).';
-      const missingMsg = data.missing.length
-        ? isPt
-          ? ' Preencha os campos destacados.'
-          : ' Fill in the highlighted fields.'
-        : isPt
-          ? ' Revise e clique em Salvar.'
-          : ' Review and click Save.';
-      setAiNotice(origin + missingMsg);
-    } catch (err: any) {
-      setError(err.message || (isPt ? 'Erro ao interpretar a frase.' : 'Could not parse the sentence.'));
-    } finally {
-      setIsAiProcessing(false);
-    }
-  };
-
-  const handleStartVoice = () => {
-    setError(null);
-    setVoiceTranscript('');
-    setIsRecording(true);
-    const rec = startSpeechRecognition(
-      async (transcript) => {
-        setIsRecording(false);
-        setVoiceTranscript(transcript);
-        await processNaturalLanguageText(transcript);
-      },
-      (message) => {
-        setIsRecording(false);
-        setError(message);
-      },
-      lang
-    );
-    if (rec) setSpeechRecognizer(rec);
-    else setIsRecording(false);
-  };
-
-  const handleStopVoice = () => {
-    speechRecognizer?.stop();
-    setIsRecording(false);
-  };
-
-  const handleChatSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await processNaturalLanguageText(chatInput);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -218,12 +155,6 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     { value: 'income', label: isPt ? 'Receita' : 'Income', active: 'bg-income-500/20 text-income-300 border-income-500/40' },
   ];
 
-  const tabs = [
-    { value: 'voice' as const, icon: Mic, label: isPt ? 'Voz' : 'Voice' },
-    { value: 'chat' as const, icon: MessageSquare, label: isPt ? 'Chat' : 'Chat' },
-    { value: 'manual' as const, icon: Edit3, label: 'Manual' },
-  ];
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm"
@@ -254,27 +185,6 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
           </button>
         </div>
 
-        {/* Abas de entrada */}
-        {!initialTransaction && (
-          <div className="px-5 pt-3 pb-2 border-b border-ink/5 flex gap-1 bg-sunken">
-            {tabs.map(({ value, icon: Icon, label }) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setActiveTab(value)}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                  activeTab === value
-                    ? 'bg-accent-500/20 text-accent-300 border border-accent-500/30'
-                    : 'text-slate-400 hover:text-fg hover:bg-ink/5'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
         <div className="p-5 overflow-y-auto space-y-4">
           {error && (
             <div role="alert" className="p-3 rounded-lg bg-danger-500/15 border border-danger-500/30 text-danger-300 text-xs flex items-center gap-2">
@@ -282,95 +192,29 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
               <span>{error}</span>
             </div>
           )}
-          {aiNotice && (
-            <div className="p-3 rounded-lg bg-income-500/15 border border-income-500/30 text-income-300 text-xs flex items-center gap-2">
-              <Check className="w-4 h-4 shrink-0" />
-              <span>{aiNotice}</span>
-            </div>
-          )}
-
-          {/* Voz */}
-          {activeTab === 'voice' && !initialTransaction && (
-            <div className="text-center space-y-4 bg-ink/[0.02] rounded-xl border border-ink/5 p-4">
-              {speechOk ? (
-                <>
-                  <p className="text-xs text-slate-300 max-w-sm mx-auto leading-relaxed">{t.voicePrompt}</p>
-                  <div className="flex justify-center py-2">
-                    <button
-                      type="button"
-                      onClick={isRecording ? handleStopVoice : handleStartVoice}
-                      disabled={isAiProcessing}
-                      className={`w-16 h-16 rounded-full flex items-center justify-center transition-all cursor-pointer shadow-lg disabled:opacity-50 ${
-                        isRecording
-                          ? 'bg-danger-500 text-white animate-pulse ring-4 ring-danger-500/30'
-                          : 'bg-accent-600 hover:bg-accent-700 text-white'
-                      }`}
-                      aria-label={isRecording ? t.listeningStop : t.listening}
-                    >
-                      {isRecording ? <MicOff className="w-7 h-7" /> : <Mic className="w-7 h-7" />}
-                    </button>
-                  </div>
-                  <div className="text-xs font-medium">
-                    {isRecording ? (
-                      <span className="text-danger-400 font-bold">{t.listening}</span>
-                    ) : isAiProcessing ? (
-                      <span className="text-accent-400 flex items-center justify-center gap-1.5">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        {t.interpretingAI}
-                      </span>
-                    ) : voiceTranscript ? (
-                      <span className="text-slate-300 italic">"{voiceTranscript}"</span>
-                    ) : (
-                      <span className="text-slate-500">{isPt ? 'Aperte o microfone para começar' : 'Press the mic to start'}</span>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <p className="text-xs text-warn-300">
-                  {isPt
-                    ? 'Seu navegador não suporta entrada por voz. Use o Chrome ou o Edge, ou registre pela aba Chat.'
-                    : 'Your browser does not support voice input. Use Chrome or Edge, or the Chat tab.'}{' '}
-                  <button type="button" onClick={() => setActiveTab('chat')} className="underline font-semibold cursor-pointer">
-                    {isPt ? 'Ir para o Chat' : 'Go to Chat'}
-                  </button>
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Chat */}
-          {activeTab === 'chat' && !initialTransaction && (
-            <form onSubmit={handleChatSubmit} className="space-y-3 bg-ink/[0.02] rounded-xl border border-ink/5 p-4">
-              <label htmlFor="chat-input" className="block text-xs font-medium text-slate-300">
-                {t.chatPrompt}
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="chat-input"
-                  type="text"
-                  maxLength={500}
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  placeholder={t.chatPlaceholder}
-                  className="flex-1 bg-app border border-ink/10 rounded-lg px-3 py-2 text-xs text-fg placeholder-slate-500 focus:outline-none focus:border-accent-500"
-                />
-                <button
-                  type="submit"
-                  disabled={isAiProcessing || !chatInput.trim()}
-                  className="px-4 py-2 rounded-lg bg-accent-600 hover:bg-accent-700 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                >
-                  {isAiProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                  <span>{isPt ? 'Extrair' : 'Extract'}</span>
-                </button>
-              </div>
-            </form>
+          {!initialTransaction && !initialDraft && onOpenAssistant && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenAssistant();
+              }}
+              className="w-full flex items-center gap-2 p-3 rounded-lg bg-accent-500/10 border border-accent-500/25 text-accent-300 text-xs text-left hover:bg-accent-500/15 cursor-pointer"
+            >
+              <MessageCircle className="w-4 h-4 shrink-0" />
+              <span>
+                {isPt
+                  ? 'Prefere só falar ou escrever “almoço 32 reais”? Peça ao Mozi que ele preenche tudo para você.'
+                  : 'Rather just say or type “lunch 12 dollars”? Ask Mozi and it fills everything in for you.'}
+              </span>
+            </button>
           )}
 
           {/* Formulário com os 5 campos obrigatórios (sempre revisado antes de salvar) */}
           <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-400">
-                {activeTab !== 'manual' ? t.reviewExtracted : t.manualInputTitle}
+                {initialDraft ? t.reviewExtracted : t.manualInputTitle}
               </span>
               <span className="text-xs text-accent-400">{isPt ? 'Todos os campos são obrigatórios' : 'All fields required'}</span>
             </div>
@@ -522,7 +366,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting || isAiProcessing}
+                disabled={isSubmitting}
                 className="flex-1 py-2 rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
               >
                 {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}

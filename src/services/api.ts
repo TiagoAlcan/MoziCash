@@ -2,11 +2,12 @@ import { supabase } from '../lib/supabase.ts';
 import { localToday } from '../utils/dates.ts';
 import type {
   CurrencyCode,
+  DraftContext,
   FinancialSummary,
   InsightsResponse,
   LanguageCode,
   Meta,
-  ParsedEntry,
+  ParseResult,
   Receipt,
   ReceiptDraft,
   ReceiptInput,
@@ -112,10 +113,15 @@ export const api = {
       json: { month, items },
     }),
 
-  parseEntry: (text: string, lang: LanguageCode) =>
-    request<{ data: ParsedEntry; source: 'ia' | 'regras' }>('/api/assistant/parse', {
+  parseEntry: (text: string, lang: LanguageCode, previous?: DraftContext | null) =>
+    request<ParseResult>('/api/assistant/parse', {
       method: 'POST',
-      json: { text, lang, today: localToday() },
+      json: { text, lang, today: localToday(), previous: previous ?? undefined },
+    }),
+  parseVoice: (audio: string, lang: LanguageCode, previous?: DraftContext | null) =>
+    request<ParseResult>('/api/assistant/voice', {
+      method: 'POST',
+      json: { audio, mime_type: 'audio/wav', lang, today: localToday(), previous: previous ?? undefined },
     }),
   scanReceipt: (image: string, mime_type: string, lang: LanguageCode) =>
     request<{ data: ReceiptDraft; source: 'ia' }>('/api/receipts/scan', {
